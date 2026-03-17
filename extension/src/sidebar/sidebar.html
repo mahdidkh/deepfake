@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepFake Detector Sidebar</title>
+    <link rel="stylesheet" href="sidebar.css">
+</head>
+
+<body>
+
+    <!-- ── Header ─────────────────────────────────────────────────────────── -->
+    <div class="dfd-header">
+        <div class="dfd-header-title">
+            <span class="dfd-header-logo">🕵️</span>
+            DeepFake Detector
+        </div>
+        <span class="dfd-version">v1.0</span>
+    </div>
+
+    <!-- ── Navigation Tabs ────────────────────────────────────────────────── -->
+    <div class="dfd-nav-tabs">
+        <button class="dfd-tab-btn active" data-tab="scan">🔍 Scan</button>
+        <button class="dfd-tab-btn" data-tab="history">📋 History</button>
+        <button class="dfd-tab-btn" data-tab="settings">⚙️ Settings</button>
+    </div>
+
+    <!-- ── Scrollable Content Area ────────────────────────────────────────── -->
+    <div class="dfd-content">
+
+        <!-- ── SCAN TAB ─────────────────────────────────────────────────────── -->
+        <div class="dfd-page active" id="dfd-tab-scan">
+            <div class="dfd-url-input-group">
+                <input class="dfd-url-input" id="dfd-url-input" type="text"
+                    placeholder="Paste image URL or use badge on page…">
+                <button class="dfd-scan-btn" id="dfd-scan-btn">Scan</button>
+            </div>
+            <div id="dfd-result-area">
+                <div class="dfd-empty-state">
+                    <div class="dfd-empty-icon">🖼️</div>
+                    Click any badge on the page, right-click an image and choose
+                    <strong>"Scan for Deepfake"</strong>, or paste a URL above.
+                </div>
+            </div>
+        </div>
+
+        <!-- ── HISTORY TAB ──────────────────────────────────────────────────── -->
+        <div class="dfd-page" id="dfd-tab-history">
+            <div id="dfd-history-list">
+                <div class="dfd-empty-state">
+                    <div class="dfd-empty-icon">📭</div>
+                    No scans yet. Scans appear here automatically as you browse.
+                </div>
+            </div>
+        </div>
+
+        <!-- ── SETTINGS TAB ─────────────────────────────────────────────────── -->
+        <div class="dfd-page" id="dfd-tab-settings">
+            <div class="dfd-setting-row">
+                <div>
+                    <div class="dfd-setting-label">Auto-scan on scroll</div>
+                    <div class="dfd-setting-desc">Automatically scan images as they appear</div>
+                </div>
+                <button class="dfd-toggle on" id="dfd-toggle-autoscan"></button>
+            </div>
+            <div class="dfd-setting-row">
+                <div>
+                    <div class="dfd-setting-label">Show heatmaps</div>
+                    <div class="dfd-setting-desc">GradCAM overlay on detail view (slower)</div>
+                </div>
+                <button class="dfd-toggle on" id="dfd-toggle-heatmap"></button>
+            </div>
+            <div class="dfd-setting-row">
+                <div>
+                    <div class="dfd-setting-label">Auto-upgrade uncertain</div>
+                    <div class="dfd-setting-desc">Run full ensemble on uncertain results</div>
+                </div>
+                <button class="dfd-toggle on" id="dfd-toggle-upgrade"></button>
+            </div>
+            <div style="margin-top:16px;">
+                <div style="font-size:11px;color:var(--dfd-text-dim);margin-bottom:6px;">API Endpoint</div>
+                <div class="dfd-url-input-group">
+                    <input class="dfd-url-input" id="dfd-api-input" type="text">
+                    <button class="dfd-scan-btn" id="dfd-save-api-btn">Save</button>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /.dfd-content -->
+
+    <!-- ── API Status Bar ──────────────────────────────────────────────────── -->
+    <div class="dfd-api-status">
+        <div class="dfd-status-dot" id="dfd-status-dot"></div>
+        <span id="dfd-status-text">Checking API…</span>
+    </div>
+
+    <!-- ── Resize Handle ───────────────────────────────────────────────────── -->
+    <div class="dfd-resize-handle" id="dfd-resize-handle" title="Drag to resize"></div>
+
+    <script src="sidebar.js"></script>
+</body>
+
+</html>
