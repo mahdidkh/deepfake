@@ -68,8 +68,8 @@
 .tab:hover { background:#f3f4f6; color:var(--text); }
 .tab.on { background:var(--grad); color:#fff; box-shadow:0 4px 12px rgba(167,139,250,0.3); }
 /* Content area */
-.content { flex:1; overflow-y:auto; overflow-x:hidden; padding:8px 4px;
-  scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+.content { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:8px 4px;
+  overscroll-behavior: contain; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
 .content::-webkit-scrollbar { width:4px; }
 .content::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
 /* Pages */
@@ -170,6 +170,13 @@
   <div class="content">
     <!-- SCAN -->
     <div class="page on" id="p-scan">
+      <div style="margin-bottom: 12px;">
+        <label for="analysis-mode" style="font-size: 12px; color: var(--dim); display: block; margin-bottom: 4px; font-weight: bold;">Mode d'analyse :</label>
+        <select id="analysis-mode" class="urlinput" style="width: 100%; cursor: pointer;">
+          <option value="ai">🧠 Analyse avec l'Intelligence Artificielle</option>
+          <option value="scientific">🔬 Analyse Scientifique</option>
+        </select>
+      </div>
       <div class="urow">
         <input class="urlinput" id="url-in" type="text" placeholder="Paste image URL…">
         <button class="sbtn" id="scan-btn">Scan</button>
@@ -247,9 +254,9 @@
   const styleEl = document.createElement("style");
   styleEl.textContent = CSS;
   shadow.appendChild(styleEl);
-  const wrap = document.createElement("div");
-  wrap.innerHTML = HTML;
-  shadow.appendChild(wrap);
+  const wrapContainer = document.createElement("div");
+  wrapContainer.innerHTML = HTML;
+  shadow.appendChild(wrapContainer.firstElementChild);
 
   /* ── Resize handle ────────────────────────────────────────────────────── */
   const rh = document.createElement("div");
@@ -443,6 +450,9 @@
       fd.append("url", url);
       fd.append("fast_mode", "false");
       fd.append("include_heatmap", String(showHeatmaps));
+      const modeSelect = $("analysis-mode");
+      const mode = modeSelect ? modeSelect.value : "ai";
+      fd.append("analysis_mode", mode);
       const r = await fetch(`${API_BASE}/detect/image`, { method: "POST", body: fd });
       if (!r.ok) { const e = await r.json().catch(() => ({ detail: r.statusText })); throw new Error(e.detail || r.statusText); }
       const res = await r.json();
@@ -476,7 +486,7 @@
         : `<div class="hmap"><div class="btitle">GradCAM Heatmap</div><button class="gbtn" id="load-hm" data-src="${src}">🔥 Load Heatmap</button></div>`;
     }
     const meta = [
-      face_detected ? "✅ Face" : "⚠️ No face",
+      tier_used === 3 ? "🔬 Analyse Scientifique" : (face_detected ? "✅ Face" : "⚠️ No face"),
       `Tier ${tier_used}`,
       `${processing_ms.toFixed(0)}ms`
     ].join(" · ");
@@ -487,7 +497,7 @@
         <div class="vtxt">${verdict}</div>
         <div class="vconf">${conf}</div>
       </div>
-      ${warning ? `<div style="font-size:11px;color:var(--warn);margin-bottom:10px;padding:6px 10px;background:rgba(245,158,11,.1);border-radius:6px">⚠️ ${warning}</div>` : ""}
+      ${warning ? `<div style="font-size:12px;color:var(--warn);margin-bottom:10px;padding:10px;background:rgba(245,158,11,.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${warning}</div>` : ""}
       ${breakdown}${heatmap}
       <div style="font-size:10px;color:var(--dim);text-align:center;margin-top:8px">${meta}</div>
       <button class="gbtn" style="margin-top:10px" id="share-btn"

@@ -31,6 +31,13 @@
 
         <!-- ── SCAN TAB ─────────────────────────────────────────────────────── -->
         <div class="dfd-page active" id="dfd-tab-scan">
+            <div style="margin-bottom: 12px;">
+                <label for="dfd-analysis-mode" style="font-size: 12px; color: var(--dfd-primary, #ffffff); display: block; margin-bottom: 4px; font-weight: bold;">Mode d'analyse :</label>
+                <select id="dfd-analysis-mode" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; outline: none; font-size: 13px; cursor: pointer;">
+                    <option value="ai">🧠 Analyse avec l'Intelligence Artificielle</option>
+                    <option value="scientific">🔬 Analyse Scientifique</option>
+                </select>
+            </div>
             <div class="dfd-url-input-group">
                 <input class="dfd-url-input" id="dfd-url-input" type="text"
                     placeholder="Paste image URL or use badge on page…">

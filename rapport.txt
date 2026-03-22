@@ -1,0 +1,57 @@
+RAPPORT DÉTAILLÉ DU PROJET : SYSTÈME DE DÉTECTION DE DEEPFAKES
+
+1. INTRODUCTION
+Ce projet consiste en une plateforme avancée et multi-couches pour la détection de contenus manipulés par intelligence artificielle (Deepfakes). Le système combine deux approches complémentaires : une analyse par modèles d'IA SOTA (State-of-the-Art) et une analyse scientifique/forensique basée sur les anomalies de signal et de texture.
+
+2. ARCHITECTURE DU SYSTÈME
+Le projet est structuré en trois composants principaux :
+- Backend API : Développé avec FastAPI (Python), il assure le traitement lourd des images et vidéos à l'aide de PyTorch et de modèles de Computer Vision.
+- Extension Chrome : Une interface utilisateur permettant une surveillance en temps réel des réseaux sociaux (Facebook, Instagram, X, YouTube) avec une barre latérale interactive (Sidebar).
+- Pipelines d'Analyse : Deux pipelines distincts (Pipeline One et Pipeline Two) offrant des niveaux d'analyse différents.
+
+3. PIPELINE ONE : ANALYSE PAR ENSEMBLE D'IA
+Cette couche utilise une approche dite "Ensemble" combinant trois architectures de réseaux de neurones profonds :
+- LSDA (EfficientNet-B4) : Optimisé pour la détection dans l'espace latent (CVPR 2024).
+- Effort (ViT-Base) : Utilise la décomposition en sous-espaces orthogonaux pour une robustesse accrue (ICML 2025).
+- GenConViT : Un modèle hybride ConvNeXt + ViT utilisant un auto-encodeur variationnel (VAE) pour détecter les anomalies de reconstruction.
+
+Fonctionnalités clés :
+- Tiered Detection : Un système à deux niveaux pour optimiser la vitesse. Le Tier-1 (rapide) donne un résultat immédiat, tandis que le Tier-2 (ensemble complet) est sollicité pour les cas incertains.
+- GradCAM Heatmaps : Génération de cartes de chaleur montrant précisément les zones de l'image qui ont influencé la décision de l'IA.
+
+4. PIPELINE TWO : ANALYSE SCIENTIFIQUE ET FORENSIQUE
+Cette couche effectue une analyse granulaire du signal numérique à travers 12 détecteurs spécialisés :
+- FFT (Fast Fourier Transform) : Analyse des fréquences pour détecter les motifs artificiels.
+- LBP & GLCM : Analyse des textures et des contrastes locaux.
+- SNR (Signal-to-Noise Ratio) : Analyse du bruit thermique pour vérifier la cohérence du capteur caméra.
+- Analyse de Peau (Skin HF) : Vérification des hautes fréquences sur les textures de peau.
+- ELA (Error Level Analysis) : Détection des incohérences de compression régionale (nouveau).
+- Autres : Symétrie faciale, histogrammes, DCT, corrélations de canaux, etc.
+
+Le système utilise un score sur 30 points et des "Combo Rules" (règles de combinaison) pour déclencher des verdicts automatiques avec une confiance ultra-haute (>95%) lorsque plusieurs anomalies critiques sont détectées simultanément.
+
+5. SYNERGIE ET INTERACTION DES PIPELINES
+Bien que Pipeline One (IA) et Pipeline Two (Scientifique) reposent sur des technologies différentes, ils fonctionnent de manière complémentaire au sein du système :
+- Fonctionnement Séparé : L'utilisateur peut choisir le mode d'analyse ("ai" ou "scientific") selon ses besoins. Le mode IA est idéal pour une détection rapide et globale, tandis que le mode Scientifique est privilégié pour une expertise forensique poussée.
+- Approche Multi-Couches : Dans l'architecture globale, ces deux pipelines forment un système de défense en profondeur. Si un Deepfake est conçu pour tromper les réseaux de neurones (ex: via des attaques adverses), il laissera souvent des traces spectrales ou de texture que le Pipeline Scientifique pourra détecter.
+- Complémentarité des Verdicts : Le système permet de croiser les résultats. Un contenu marqué comme "Suspect" par l'IA et présentant des anomalies de motifs FFT dans le mode Scientifique permet d'atteindre une certitude quasi-absolue sur la manipulation.
+
+6. ANALYSE VIDÉO
+Le traitement des vidéos repose sur :
+- Échantillonnage intelligent : Extraction automatique de 16 trames (frames) équilibrées sur toute la durée de la vidéo.
+- Agrégation temporelle : Calcul d'un verdict global basé sur la moyenne et le 90ème percentile des probabilités de chaque trame.
+- Score de cohérence : Évalue si les manipulations sont constantes ou sporadiques, aidant à détecter les "fakes" partiels.
+
+7. EXTENSION CHROME ET INTERFACE
+L'extension permet une intégration transparente :
+- Injection de Sidebar : Une interface élégante pour lancer des scans, voir l'historique et ajuster les réglages.
+- Surveillance Sociale : Détection automatique des images et vidéos sur les flux des réseaux sociaux.
+- Mode Scientifique : Possibilité de passer d'une analyse IA pure à une analyse forensique détaillée directement depuis le navigateur.
+
+8. PRÉTRAITEMENT ET SÉCURITÉ
+- MTCNN : Utilisation du modèle MTCNN pour une détection et un alignement précis des visages avant analyse.
+- Normalisation : Standardisation des entrées (256x256 pixels, stats ImageNet) pour garantir la performance des modèles.
+- Sécurité : Limitation de la taille des fichiers (10MB pour images, 50MB pour vidéos) et filtrage des URLs pour prévenir les attaques.
+
+9. CONCLUSION
+Ce système représente une solution complète et robuste, capable de traiter à la fois des images isolées et des vidéos complexes. En combinant l'intuition des réseaux de neurones (Pipeline One) avec la rigueur des analyses de fréquence et de texture (Pipeline Two), il offre un niveau de confiance élevé nécessaire pour contrer les menaces croissantes des Deepfakes.

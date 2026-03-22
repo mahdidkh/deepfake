@@ -76,6 +76,10 @@ async function scanUrl(url) {
         formData.append("url", url);
         formData.append("fast_mode", "false");
         formData.append("include_heatmap", String(showHeatmaps));
+        
+        const modeSelect = document.getElementById("dfd-analysis-mode");
+        const mode = modeSelect ? modeSelect.value : "ai";
+        formData.append("analysis_mode", mode);
 
         const resp = await fetch(`${API_BASE}/detect/image`, {
             method: "POST",
@@ -144,8 +148,8 @@ function renderResult(result, src) {
     }
 
     const metaInfo = [
-        face_detected ? "✅ Face detected" : "⚠️ No face (full image used)",
-        `Tier ${tier_used} (${tier_used === 1 ? "fast" : "ensemble"})`,
+        tier_used === 3 ? "🔬 Analyse Scientifique" : (face_detected ? "✅ Face detected" : "⚠️ No face (full image used)"),
+        `Tier ${tier_used} (${tier_used === 1 ? "fast" : tier_used === 3 ? "exif" : "ensemble"})`,
         `${processing_ms.toFixed(0)}ms`,
     ].join("  ·  ");
 
@@ -155,7 +159,7 @@ function renderResult(result, src) {
       <div class="dfd-verdict-text">${verdict}</div>
       <div class="dfd-verdict-conf">${conf}</div>
     </div>
-    ${warning ? `<div style="font-size:11px;color:var(--dfd-uncertain);margin-bottom:10px;padding:6px 10px;background:rgba(245,158,11,0.1);border-radius:6px;">⚠️ ${warning}</div>` : ""}
+    ${warning ? `<div style="font-size:12px;color:var(--dfd-uncertain, #f59e0b);margin-bottom:10px;padding:10px;background:rgba(245,158,11,0.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${warning}</div>` : ""}
     ${breakdownHtml}
     ${heatmapHtml}
     <div style="font-size:10px;color:var(--dfd-text-dim);text-align:center;margin-top:8px;">${metaInfo}</div>
