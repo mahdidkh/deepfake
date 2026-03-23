@@ -104,15 +104,9 @@ def preprocess_image(raw: bytes) -> tuple[torch.Tensor, dict]:
 
 def preprocess_video_frames(raw: bytes) -> tuple[torch.Tensor, dict]:
     """
-    Sample `settings.VIDEO_FRAME_SAMPLE` evenly-spaced frames from video.
-
-    Returns:
-        tensor — (N, 3, H, W) where N = number of successfully cropped frames
-        meta   — frame sampling info
+    Sample `settings.VIDEO_FRAME_SAMPLE` evenly-spaced frames from video using OpenCV.
     """
     import tempfile, os
-    import decord
-    from decord import VideoReader, cpu
 
     meta = {"frames_sampled": 0, "total_frames": 0, "face_detected_ratio": 0.0}
 
@@ -121,18 +115,31 @@ def preprocess_video_frames(raw: bytes) -> tuple[torch.Tensor, dict]:
         tmp_path = f.name
 
     try:
-        vr = VideoReader(tmp_path, ctx=cpu(0))
-        total = len(vr)
+        cap = cv2.VideoCapture(tmp_path)
+        if not cap.isOpened():
+            raise ValueError("Could not open video file.")
+
+        total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         meta["total_frames"] = total
+
+        if total <= 0:
+            return torch.empty(0), meta
 
         # Evenly spaced indices across the video
         indices = np.linspace(0, total - 1, settings.VIDEO_FRAME_SAMPLE, dtype=int)
-        frames_rgb = vr.get_batch(indices).asnumpy()  # (N, H, W, 3)
-
+        
         tensors = []
         face_hits = 0
-        for frame_np in frames_rgb:
-            pil_frame = Image.fromarray(frame_np)
+        
+        for idx in indices:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+            ret, frame_bgr = cap.read()
+            if not ret:
+                continue
+                
+            frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+            pil_frame = Image.fromarray(frame_rgb)
+            
             try:
                 face_tensor = get_mtcnn()(pil_frame)
                 if face_tensor is not None:
@@ -143,11 +150,18 @@ def preprocess_video_frames(raw: bytes) -> tuple[torch.Tensor, dict]:
                     continue
             except Exception:
                 pass
+            
             tensors.append(_TRANSFORM(pil_frame))
 
+        cap.release()
         meta["frames_sampled"] = len(tensors)
         meta["face_detected_ratio"] = face_hits / max(len(tensors), 1)
 
+        if not tensors:
+            return torch.empty(0), meta
+
         return torch.stack(tensors), meta
     finally:
-        os.unlink(tmp_path)
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+

@@ -1,0 +1,6 @@
+Pipeline Two Path: c:\Users\dkhil\deepfake\pipeline_two
+Exists: True
+Failed to import fft_detector: No module named 'fft_detector'
+Analyze Path: c:\Users\dkhil\deepfake\pipeline_two\Backend\analyze_images
+Exists: True
+fft_detector imported successfully after adding subfolder!

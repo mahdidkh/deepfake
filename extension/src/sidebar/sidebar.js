@@ -76,6 +76,10 @@ async function scanUrl(url) {
         formData.append("url", url);
         formData.append("fast_mode", "false");
         formData.append("include_heatmap", String(showHeatmaps));
+        
+        const modeSelect = document.getElementById("dfd-analysis-mode");
+        const mode = modeSelect ? modeSelect.value : "ai";
+        formData.append("analysis_mode", mode);
 
         const resp = await fetch(`${API_BASE}/detect/image`, {
             method: "POST",
@@ -112,13 +116,34 @@ function renderResult(result, src) {
 
     // ── Model breakdown ──
     let breakdownHtml = "";
-    if (model_breakdown) {
+    if (result.cnn_details && result.pixel_score) {
+        const pixelParts = result.pixel_score.split("/");
+        const pixelProb = (parseInt(pixelParts[0]) / parseInt(pixelParts[1])) * 100;
+        
+        breakdownHtml = `
+      <div class="dfd-breakdown-section">
+        <div class="dfd-breakdown-title">─── Layer 2: CNN Models ───────────────────</div>
+        ${modelBar("EFFORT", result.cnn_details.effort_vit_base)}
+        ${modelBar("GenConViT-ED", result.cnn_details.genconvit_ed)}
+        ${modelBar("GenConViT-VAE", result.cnn_details.genconvit_vae)}
+        ${modelBar("LSDA", result.cnn_details.lsda_efficientnet_b4)}
+        <div style="font-size:12px; margin-top:8px; font-weight:bold;">- CNN Ensemble: ${(result.cnn_score || 0).toFixed(1)}% fake</div>
+
+        <div class="dfd-breakdown-title" style="margin-top:16px;">─── Final Combined Score ──────────────────</div>
+        <div style="font-size:12px; line-height:1.6;">
+            - Pixel Forensics (35%): ${pixelProb.toFixed(0)}% AI<br>
+            - CNN Ensemble   (65%): ${(result.cnn_score || 0).toFixed(0)}% AI<br>
+            <strong style="color:#ffffff;">- FINAL:                 ${(result.combined || 0).toFixed(0)}% AI</strong>
+        </div>
+      </div>`;
+    } else if (model_breakdown) {
         breakdownHtml = `
       <div class="dfd-breakdown-section">
         <div class="dfd-breakdown-title">Model Breakdown (Ensemble)</div>
         ${modelBar("LSDA (EfficientNet-B4)", model_breakdown.lsda_efficientnet_b4)}
         ${modelBar("Effort (ViT-Base, ICML'25)", model_breakdown.effort_vit_base)}
         ${modelBar("GenConViT VAE", model_breakdown.genconvit_vae)}
+        ${model_breakdown.genconvit_ed ? modelBar("GenConViT ED", model_breakdown.genconvit_ed) : ''}
       </div>`;
     }
 
@@ -144,8 +169,8 @@ function renderResult(result, src) {
     }
 
     const metaInfo = [
-        face_detected ? "✅ Face detected" : "⚠️ No face (full image used)",
-        `Tier ${tier_used} (${tier_used === 1 ? "fast" : "ensemble"})`,
+        tier_used === 3 ? "🔬 Analyse Scientifique" : (face_detected ? "✅ Face detected" : "⚠️ No face (full image used)"),
+        `Tier ${tier_used} (${tier_used === 1 ? "fast" : tier_used === 3 ? "exif" : "ensemble"})`,
         `${processing_ms.toFixed(0)}ms`,
     ].join("  ·  ");
 
@@ -155,7 +180,7 @@ function renderResult(result, src) {
       <div class="dfd-verdict-text">${verdict}</div>
       <div class="dfd-verdict-conf">${conf}</div>
     </div>
-    ${warning ? `<div style="font-size:11px;color:var(--dfd-uncertain);margin-bottom:10px;padding:6px 10px;background:rgba(245,158,11,0.1);border-radius:6px;">⚠️ ${warning}</div>` : ""}
+    ${warning ? `<div style="font-size:12px;color:var(--dfd-uncertain, #f59e0b);margin-bottom:10px;padding:10px;background:rgba(245,158,11,0.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${warning}</div>` : ""}
     ${breakdownHtml}
     ${heatmapHtml}
     <div style="font-size:10px;color:var(--dfd-text-dim);text-align:center;margin-top:8px;">${metaInfo}</div>
@@ -204,7 +229,14 @@ function formatShareReport(result, src) {
         `Face found: ${result.face_detected ? "Yes" : "No"}`,
         `Model tier: ${result.tier_used === 1 ? "Fast (LSDA)" : "Full Ensemble"}`,
     ];
-    if (result.model_breakdown) {
+    if (result.cnn_details && result.pixel_score) {
+        lines.push("",
+            "Combined Analysis:",
+            `  Pixel Forensics: ${result.pixel_score}`,
+            `  CNN Ensemble:    ${result.cnn_score}%`,
+            `  Final Combined:  ${result.combined}%`
+        );
+    } else if (result.model_breakdown) {
         lines.push("",
             "Model Breakdown:",
             `  LSDA (EfficientNet-B4): ${(result.model_breakdown.lsda_efficientnet_b4 * 100).toFixed(1)}%`,
