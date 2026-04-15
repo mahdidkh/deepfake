@@ -48,10 +48,10 @@ app = FastAPI(
     description="""
 ## DeepFake Detection API
 
-Ensemble of 3 SOTA models:
-- **LSDA** (EfficientNet-B4, CVPR 2024)
-- **Effort** (ViT-Base, ICML 2025 Spotlight)
-- **GenConViT** (ConvNeXt + ViT VAE, NeurIPS 2023)
+Ensemble of 3 SOTA models (Currently using LSDA only):
+- **LSDA** (EfficientNet-B4, CVPR 2024) - [ACTIVE]
+- **Effort** (ViT-Base, ICML 2025 Spotlight) - [DISABLED]
+- **GenConViT** (ConvNeXt + ViT VAE, NeurIPS 2023) - [DISABLED]
 
 ### Tiered Detection
 - `fast_mode=true` → Tier-1 (LSDA only, ~100ms)

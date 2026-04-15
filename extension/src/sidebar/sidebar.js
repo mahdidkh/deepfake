@@ -12,6 +12,30 @@ let showHeatmaps = true;
 let autoScan = true;
 let autoUpgrade = true;
 
+// ── Loading Screen Logic ───────────────────────────────────────────────────
+(function initLoadingScreen() {
+    const loadingScreen = document.getElementById("dfd-loading-screen");
+    const progressBar = document.getElementById("dfd-loading-progress");
+    const startTime = Date.now();
+    const duration = 5000; // 5 seconds
+
+    const updateProgress = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min((elapsed / duration) * 100, 100);
+        if (progressBar) progressBar.style.width = `${progress}%`;
+
+        if (elapsed < duration) {
+            requestAnimationFrame(updateProgress);
+        } else {
+            if (loadingScreen) loadingScreen.classList.add("hidden");
+            // Optionally remove from DOM after transition
+            setTimeout(() => loadingScreen?.remove(), 800);
+        }
+    };
+
+    requestAnimationFrame(updateProgress);
+})();
+
 // ── Load settings from storage ─────────────────────────────────────────────
 chrome.storage.sync.get(
     ["apiBase", "showHeatmaps", "autoScan", "autoUpgrade"],
@@ -67,33 +91,80 @@ document.getElementById("dfd-url-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("dfd-scan-btn").click();
 });
 
+// ── Upload Logic ─────────────────────────────────────────────────────────
+const fileInput = document.getElementById("dfd-file-input");
+document.getElementById("dfd-up-btn").addEventListener("click", () => fileInput.click());
+document.getElementById("dfd-drop-zone")?.addEventListener("click", () => fileInput.click());
+
+fileInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) scanFile(file);
+});
+
+// Drag & Drop
+const dropZone = document.getElementById("dfd-drop-zone");
+dropZone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.style.background = "rgba(99,102,241,0.05)";
+    dropZone.style.borderColor = "var(--dfd-accent)";
+});
+dropZone?.addEventListener("dragleave", () => {
+    dropZone.style.background = "";
+    dropZone.style.borderColor = "transparent";
+});
+dropZone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.style.background = "";
+    dropZone.style.borderColor = "transparent";
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) scanFile(file);
+});
+
 async function scanUrl(url) {
     document.getElementById("dfd-url-input").value = url;
     showSpinner();
-
     try {
         const formData = new FormData();
         formData.append("url", url);
-        formData.append("fast_mode", "false");
-        formData.append("include_heatmap", String(showHeatmaps));
-
-        const resp = await fetch(`${API_BASE}/detect/image`, {
-            method: "POST",
-            body: formData,
-        });
-
-        if (!resp.ok) {
-            const err = await resp.json().catch(() => ({ detail: resp.statusText }));
-            throw new Error(err.detail || resp.statusText);
-        }
-
-        const result = await resp.json();
-        renderResult(result, url);
-        appendHistory({ src: url, verdict: result.verdict, confidence_pct: result.confidence_pct });
-
+        await sendRequest(formData, url);
     } catch (e) {
         showError(e.message);
     }
+}
+
+async function scanFile(file) {
+    document.getElementById("dfd-url-input").value = file.name;
+    showSpinner();
+    try {
+        const formData = new FormData();
+        formData.append("file", file);
+        await sendRequest(formData, "Local Image");
+    } catch (e) {
+        showError(e.message);
+    }
+}
+
+async function sendRequest(formData, source) {
+    formData.append("fast_mode", "false");
+    formData.append("include_heatmap", String(showHeatmaps));
+    
+    const modeSelect = document.getElementById("dfd-analysis-mode");
+    const mode = modeSelect ? modeSelect.value : "ai";
+    formData.append("analysis_mode", mode);
+
+    const resp = await fetch(`${API_BASE}/detect/image`, {
+        method: "POST",
+        body: formData,
+    });
+
+    if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+        throw new Error(err.detail || resp.statusText);
+    }
+
+    const result = await resp.json();
+    renderResult(result, source);
+    appendHistory({ src: source, verdict: result.verdict, confidence_pct: result.confidence_pct });
 }
 
 // ── Render full result ─────────────────────────────────────────────────────
@@ -144,10 +215,30 @@ function renderResult(result, src) {
     }
 
     const metaInfo = [
-        face_detected ? "✅ Face detected" : "⚠️ No face (full image used)",
-        `Tier ${tier_used} (${tier_used === 1 ? "fast" : "ensemble"})`,
+        tier_used === 3 ? "🔬 Analyse Scientifique" : (face_detected ? "✅ Face detected" : "⚠️ No face (full image used)"),
+        `Tier ${tier_used} (${tier_used === 1 ? "fast" : tier_used === 3 ? "exif" : "ensemble"})`,
         `${processing_ms.toFixed(0)}ms`,
     ].join("  ·  ");
+
+    // Handle warning display
+    let warningHtml = "";
+    if (warning) {
+        if (warning.includes("QUOTA_EXHAUSTED")) {
+            const timeUntilReset = getTimeUntilReset();
+            // Remove the QUOTA_EXHAUSTED string from original warning to not repeat it
+            const cleanWarning = warning.replace("QUOTA_EXHAUSTED", "").trim();
+            warningHtml = `
+            <div class="dfd-quota-alert">
+                <div class="dfd-quota-title">⚠️ SynthID API Expired</div>
+                <div class="dfd-quota-desc">You've hit the Gemini free-tier daily limit. Deepfake detection is continuing without Google SynthID checks.</div>
+                <div class="dfd-quota-time">Back in ${timeUntilReset}</div>
+                <button class="dfd-quota-upgrade-btn" id="dfd-show-pricing-btn">View Upgrade Options</button>
+            </div>
+            ${cleanWarning ? `<div style="font-size:12px;color:var(--dfd-uncertain, #f59e0b);margin-bottom:10px;padding:10px;background:rgba(245,158,11,0.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${cleanWarning}</div>` : ""}`;
+        } else {
+            warningHtml = `<div style="font-size:12px;color:var(--dfd-uncertain, #f59e0b);margin-bottom:10px;padding:10px;background:rgba(245,158,11,0.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${warning}</div>`;
+        }
+    }
 
     area.innerHTML = `
     <div class="dfd-verdict-card ${verdictClass}">
@@ -155,7 +246,7 @@ function renderResult(result, src) {
       <div class="dfd-verdict-text">${verdict}</div>
       <div class="dfd-verdict-conf">${conf}</div>
     </div>
-    ${warning ? `<div style="font-size:11px;color:var(--dfd-uncertain);margin-bottom:10px;padding:6px 10px;background:rgba(245,158,11,0.1);border-radius:6px;">⚠️ ${warning}</div>` : ""}
+    ${warningHtml}
     ${breakdownHtml}
     ${heatmapHtml}
     <div style="font-size:10px;color:var(--dfd-text-dim);text-align:center;margin-top:8px;">${metaInfo}</div>
@@ -178,6 +269,32 @@ function renderResult(result, src) {
             setTimeout(() => { e.target.textContent = "📤 Copy Report"; }, 2000);
         });
     });
+
+    document.getElementById("dfd-show-pricing-btn")?.addEventListener("click", () => {
+        document.getElementById("dfd-pricing-modal").classList.add("active");
+    });
+}
+
+function getTimeUntilReset() {
+    const now = new Date();
+    // Google APIs reset at midnight Pacific Time (PT). We compute PT easily by using en-US and America/Los_Angeles timezone
+    const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+        hour12: false
+    });
+    // Formatter outputs "HH:MM:SS"
+    const parts = formatter.format(now).split(':');
+    const ptHour = parseInt(parts[0], 10);
+    const ptMinute = parseInt(parts[1], 10);
+    
+    // PT midnight is when ptHour reaches 24 (or 00)
+    let hoursLeft = 23 - (ptHour === 24 ? 0 : ptHour);
+    let minutesLeft = 59 - ptMinute;
+    
+    return `${hoursLeft}h ${minutesLeft}m`;
 }
 
 function modelBar(name, prob) {
@@ -327,5 +444,29 @@ window.addEventListener("message", (e) => {
     if (e.source !== window.parent) return;
     if (e.data?.type === "DFD_RESIZE") {
         document.body.style.width = e.data.width + "px";
+    }
+});
+
+// ── Modal logic ────────────────────────────────────────────────────────────
+document.getElementById("dfd-nav-pricing-btn")?.addEventListener("click", () => {
+    document.getElementById("dfd-pricing-modal").classList.add("active");
+});
+document.getElementById("dfd-modal-close-btn")?.addEventListener("click", () => {
+    document.getElementById("dfd-pricing-modal")?.classList.remove("active");
+});
+document.getElementById("dfd-external-upgrade-btn")?.addEventListener("click", () => {
+    window.open("https://aistudio.google.com/app/billing", "_blank");
+});
+
+document.getElementById("dfd-visit-website-btn")?.addEventListener("click", () => {
+    const url = "file:///D:/deepfake/landing_page/index.html";
+    try {
+        if (chrome.runtime) {
+            chrome.runtime.sendMessage({ action: "OPEN_URL", url: url });
+        } else {
+            window.open(url, "_blank");
+        }
+    } catch (e) {
+        window.open(url, "_blank");
     }
 });

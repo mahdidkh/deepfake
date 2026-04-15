@@ -7,7 +7,10 @@ from pathlib import Path
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).parent.parent / ".env", 
+        env_file_encoding="utf-8"
+    )
 
     # ── API ────────────────────────────────────────────────────────────────
     APP_NAME: str = "DeepFake Detection API"
@@ -25,16 +28,16 @@ class Settings(BaseSettings):
     LSDA_WEIGHTS: str = "lsda_best.pth"          # EfficientNet-B4 + LSDA
     EFFORT_WEIGHTS: str = "effort_best.pth"       # ICML'25 Spotlight
     GENCONVIT_ED_WEIGHTS: str = "genconvit_ed.pth"
-    GENCONVIT_VAE_WEIGHTS: str = "genconvit_vae.pth"
+    GENCONVIT_VAE_WEIGHTS: str = "genconvit_vae_inference.pth"
 
     # HuggingFace Hub repo where you upload your weights
     HF_WEIGHTS_REPO: str = "your-username/deepfake-detector-weights"
 
     # ── Ensemble ──────────────────────────────────────────────────────────
     # Learned weights from calibration; must sum to 1.0
-    LSDA_WEIGHT: float = 0.40
-    EFFORT_WEIGHT: float = 0.35
-    GENCONVIT_WEIGHT: float = 0.25
+    LSDA_WEIGHT: float = 1.00
+    EFFORT_WEIGHT: float = 0.00
+    GENCONVIT_WEIGHT: float = 0.00
 
     # ── Inference ─────────────────────────────────────────────────────────
     DEVICE: str = "cuda"          # "cuda" or "cpu" — auto-detected at startup
@@ -53,5 +56,7 @@ class Settings(BaseSettings):
     # ── Rate Limiting ─────────────────────────────────────────────────────
     RATE_LIMIT_PER_MINUTE: int = 60
 
+    # ── External AI ───────────────────────────────────────────────────────
+    GENAI_API_KEY: str = ""  # For SynthID detection via Gemini
 
 settings = Settings()

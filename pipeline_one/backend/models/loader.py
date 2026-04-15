@@ -16,7 +16,6 @@ import torch.nn as nn
 import timm
 from pathlib import Path
 from loguru import logger
-from huggingface_hub import hf_hub_download
 from core.config import settings
 
 
@@ -165,84 +164,92 @@ class GenConViTDetector(nn.Module):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 4.  Ensemble Detector (Replaced with Hugging Face Pipeline for Real Weights)
+# 4.  Ensemble Detector (Using Local Trained Weights)
 # ──────────────────────────────────────────────────────────────────────────────
-from transformers import pipeline
-import torchvision.transforms.functional as TF
-from PIL import Image
 
 class EnsembleDetector:
     """
-    Adapter class to keep the API identical while using a real, pre-trained
-    Hugging Face model (`prithivMLmods/Deep-Fake-Detector-v2-Model`).
+    Single detector system using only LSDA (EfficientNet-B4).
     """
 
     def __init__(self):
         self.device = torch.device(
             settings.DEVICE if torch.cuda.is_available() else "cpu"
         )
-        logger.info(f"[EnsembleDetector] Using device: {self.device}")
+        logger.info(f"[EnsembleDetector] Initializing single-model system (LSDA) on {self.device}...")
 
-        # Use HuggingFace pipeline instead of the missing local weights
-        logger.info("Downloading/Loading real Hugging Face model: prithivMLmods/Deep-Fake-Detector-v2-Model...")
-        device_id = 0 if self.device.type == "cuda" else -1
-        self.pipe = pipeline(
-            "image-classification", 
-            model="prithivMLmods/Deep-Fake-Detector-v2-Model", 
-            device=device_id
-        )
-        logger.success("✅ Real HF model loaded successfully!")
+        # 1. Instantiate only LSDA
+        self.lsda = LSDADetector().to(self.device)
 
-    def _tensor_to_pil(self, tensor: torch.Tensor) -> Image.Image:
-        # Preprocessing outputs a normalized tensor. We un-normalize it so the HF pipeline
-        # can do its own preprocessing properly.
-        tensor = tensor.to("cpu")
-        MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
-        STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
-        unnorm = (tensor * STD) + MEAN
-        unnorm = unnorm.squeeze(0).clamp(0, 1)
-        return TF.to_pil_image(unnorm)
+        # 2. Path to weights
+        weights_dir = Path(settings.WEIGHTS_DIR)
+        
+        # 3. Load only LSDA weights
+        self._load_weights(self.lsda, weights_dir / settings.LSDA_WEIGHTS, "LSDA")
+
+        # 4. Set to evaluation mode
+        self.lsda.eval()
+        
+        logger.success("✅ LSDA model loaded and ready!")
+
+    def _load_weights(self, model: nn.Module, path: Path, name: str):
+        if not path.exists():
+            logger.error(f"❌ Weights missing for {name} at {path}")
+            return
+        
+        try:
+            state_dict = torch.load(path, map_location=self.device)
+            if "model" in state_dict:
+                state_dict = state_dict["model"]
+            
+            state_dict = {k.replace("module.", ""): v for k, v in state_dict.items()}
+            
+            model.load_state_dict(state_dict, strict=True)
+            logger.info(f"   - {name} weights loaded successfully.")
+        except Exception as e:
+            logger.warning(f"   - {name} weights loading failed (trying non-strict): {e}")
+            try:
+                model.load_state_dict(state_dict, strict=False)
+                logger.info(f"   - {name} weights loaded (non-strict).")
+            except Exception as e2:
+                logger.error(f"   - {name} total failure: {e2}")
 
     @torch.inference_mode()
     def predict_fast(self, x: torch.Tensor) -> dict:
         """
-        Tier-1: Fast detection using the HF model.
+        Fast detection using LSDA.
         """
-        pil_img = self._tensor_to_pil(x)
-        results = self.pipe(pil_img)
+        x = x.to(self.device)
+        logits = self.lsda(x)
+        prob = torch.sigmoid(logits).item()
         
-        prob_fake = 0.5  # fallback
-        for res in results:
-            label = res["label"].lower()
-            if "deepfake" in label or "fake" in label:
-                prob_fake = res["score"]
-                break
-            elif "real" in label:
-                prob_fake = 1.0 - res["score"]
-                break
-
-        return {"prob_fake": float(prob_fake), "model": "hf_vit_fast"}
+        return {
+            "prob_fake": float(prob),
+            "model": "lsda_fast",
+        }
 
     @torch.inference_mode()
     def predict(self, x: torch.Tensor) -> dict:
         """
-        Tier-2: Since we only have one real model now, we reuse the result
-        but present it in the ensemble format to avoid breaking the API response.
+        Prediction using only the LSDA model.
+        Note: We keep the breakdown structure to avoid breaking the frontend UI.
         """
-        fast_res = self.predict_fast(x)
-        prob = fast_res["prob_fake"]
+        x = x.to(self.device)
+        
+        # Get LSDA probability
+        lsda_prob = torch.sigmoid(self.lsda(x)).item()
         
         return {
-            "prob_fake": prob,
+            "prob_fake": float(lsda_prob),
             "model_breakdown": {
-                "lsda_efficientnet_b4": round(prob, 4),
-                "effort_vit_base": round(prob, 4),
-                "genconvit_vae": round(prob, 4),
+                "lsda_efficientnet_b4": round(lsda_prob, 4),
+                "effort_vit_base": 0.0,    # Disabled
+                "genconvit_vae": 0.0,      # Disabled
             },
             "ensemble_weights": {
-                "lsda": 0.33,
-                "effort": 0.33,
-                "genconvit": 0.34,
+                "lsda": 1.0,
+                "effort": 0.0,
+                "genconvit": 0.0,
             },
         }
 

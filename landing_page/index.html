@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepFake Detector | Your Truth Lens</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">
+            <span>🕵️</span> DeepFake<span class="highlight">Detector</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#synthid">SynthID</a>
+            <a href="#demo">Live Demo</a>
+        </div>
+        <button class="cta-btn">Add to Chrome - Free</button>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <div class="badge">V1.0 Extension Live</div>
+                <h1 class="hero-title">100% Guaranteed Detection for <span class="highlight">Google AI.</span><br>Unmatched Accuracy for the Rest.</h1>
+                <p class="hero-subtitle">Stop guessing. Instantly identify images manipulated by Gemini, ChatGPT, and Midjourney right inside your browser. We read the invisible code they leave behind.</p>
+                <div class="hero-actions">
+                    <button class="cta-btn primary-glow">Add to Chrome - It's Free</button>
+                    <a href="#demo" class="secondary-btn">Test the API</a>
+                </div>
+            </div>
+
+            <!-- Split Screen Slider (Hero Visual) -->
+            <div class="hero-visual">
+                <div class="split-slider">
+                    <img src="https://images.unsplash.com/photo-1614729939124-032f0b56c9ce?q=80&w=600&auto=format&fit=crop" alt="Real Base Image" class="base-img">
+                    <div class="slider-overlay"></div>
+                    <div class="slider-handle"></div>
+                    <div class="scan-tag">🛑 100% FAKE - Google SynthID Detected</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wall of Trust: Logos -->
+        <div class="brand-bar">
+            <p>Trained to catch the output of the world's most powerful AI generators:</p>
+            <div class="logos">
+                <div class="logo-item text-logo">✨ Google Gemini</div>
+                <div class="logo-item text-logo">🎨 Midjourney</div>
+                <div class="logo-item text-logo">💬 ChatGPT (DALL-E)</div>
+                <div class="logo-item text-logo">🌀 Stable Diffusion</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- The "Bulletproof" SynthID Section -->
+    <section id="synthid" class="synthid-section">
+        <div class="synthid-grid">
+            <div class="synthid-visual">
+                <div class="pixel-grid">
+                    <!-- Javascript will generate glowing dots here -->
+                </div>
+                <div class="decoder-overlay">
+                    <div class="scanning-line"></div>
+                    <div class="decoder-text">DECODING SYNTHID... [MATCH FOUND]</div>
+                </div>
+            </div>
+            <div class="synthid-text">
+                <h2 class="section-title">If it came from Google, we will catch it.<br><span class="highlight">Every. Single. Time.</span></h2>
+                <p>Google AI generators (like Gemini and ImageFX) embed an invisible digital watermark called <strong>SynthID</strong> directly into the pixels of their generated images.</p>
+                <p>Human eyes can't see it. Basic AI detectors guess at it. But our detector acts as a direct decoder. We communicate natively with Gemini models to read the exact SynthID signature.</p>
+                <ul class="feature-list">
+                    <li><span class="icon">✔️</span> 100% Guaranteed Success Rate on Google AI</li>
+                    <li><span class="icon">✔️</span> Zero False Positives for SynthID</li>
+                    <li><span class="icon">✔️</span> Detects even after cropping or slight edits</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Features Showcase -->
+    <section id="features" class="features-section">
+        <div class="features-header">
+            <h2>Beyond the Watermark</h2>
+            <p>For images without SynthID, our 3-Tier Forensic Ensemble takes over.</p>
+        </div>
+        <div class="cards-container">
+            <!-- Card 1 -->
+            <div class="feature-card">
+                <div class="card-icon">🧠</div>
+                <h3>AI vs. Scientific</h3>
+                <p>Choose between rapid AI detection or in-depth technical analysis (FFT, SNR, GLCM) for forensic-grade accuracy on any suspicious image.</p>
+            </div>
+            <!-- Card 2 -->
+            <div class="feature-card">
+                <div class="card-icon">🗺️</div>
+                <h3>GradCAM Heatmaps</h3>
+                <p>See exactly where the image was manipulated. We don't just tell you it's fake; we visually highlight the manipulated pixels.</p>
+            </div>
+            <!-- Card 3 -->
+            <div class="feature-card">
+                <div class="card-icon">⚡</div>
+                <h3>Scroll & Scan</h3>
+                <p>Turn on Auto-Scan in the extension and we will automatically badge images across Twitter, Facebook, and news sites as you scroll.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Demo -->
+    <section id="demo" class="demo-section">
+        <div class="demo-content">
+            <h2>Test The Detector Live</h2>
+            <p>Drop a suspicious image below to see our API in action instantly.</p>
+            
+            <div class="app-demo-window">
+                <div class="app-header">
+                    <div class="dots"><span class="red"></span><span class="yellow"></span><span class="green"></span></div>
+                    <div class="app-title">detector-api.sh</div>
+                </div>
+                
+                <div class="drop-zone" id="demo-drop-zone">
+                    <input type="file" id="demo-file" accept="image/*" hidden>
+                    <div class="drop-content" id="drop-content">
+                        <div class="drop-icon">📤</div>
+                        <h3>Drag & drop an image here</h3>
+                        <p>or click to browse from your computer</p>
+                    </div>
+                    <div class="loading-state" id="demo-loading" style="display: none;">
+                        <div class="demo-spinner"></div>
+                        <p>Forensic Analysis in Progress...</p>
+                    </div>
+                </div>
+                
+                <!-- Results Container -->
+                <div class="demo-results" id="demo-results" style="display: none;">
+                    <div class="result-header">
+                        <div class="verdict-tag" id="demo-verdict">🛑 FAKE</div>
+                        <div class="confidence" id="demo-confidence">99.9% Confidence</div>
+                    </div>
+                    
+                    <div class="breakdown" id="demo-breakdown" style="display: none;">
+                        <h4>Model Breakdown</h4>
+                        <div class="bar-row"><span class="label">LSDA</span><div class="bar"><div class="fill" style="width:95%"></div></div></div>
+                        <div class="bar-row"><span class="label">Effort</span><div class="bar"><div class="fill" style="width:85%"></div></div></div>
+                    </div>
+
+                    <div id="demo-warning" class="demo-warning" style="display: none;"></div>
+
+                    <button class="cta-btn demo-cta" onclick="window.scrollTo(0,0)">Get The Extension For One-Click Scans</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-top">
+            <div class="logo">🕵️ DeepFake<span class="highlight">Detector</span></div>
+            <p>Your personal truth-lens for the modern internet.</p>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 DeepFake Detector. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Pricing</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

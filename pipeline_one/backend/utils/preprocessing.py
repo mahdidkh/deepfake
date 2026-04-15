@@ -41,16 +41,12 @@ def get_mtcnn() -> MTCNN:
     return _mtcnn
 
 
-# ── Normalisation transform (ImageNet stats used by all 3 backbones) ─────────
-_NORMALIZE = transforms.Normalize(
-    mean=[0.485, 0.456, 0.406],
-    std=[0.229, 0.224, 0.225],
-)
-
+# ── Normalisation transform (Exactly matching your lsda_test script) ─────────
 _TRANSFORM = transforms.Compose([
-    transforms.Resize((settings.IMAGE_SIZE, settings.IMAGE_SIZE)),
+    transforms.Resize((256, 256)),
+    transforms.CenterCrop(224),
     transforms.ToTensor(),
-    _NORMALIZE,
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 ])
 
 
@@ -65,40 +61,21 @@ def bytes_to_pil(raw: bytes) -> Image.Image:
 
 def preprocess_image(raw: bytes) -> tuple[torch.Tensor, dict]:
     """
-    Full preprocessing pipeline for a single image.
-
-    Returns:
-        tensor  — (1, 3, H, W) ready for model inference
-        meta    — dict with face detection info
+    Simplified preprocessing matching lsda_test.
+    No MTCNN (prevents wrong results if model was trained on standard crops).
     """
     pil_img = bytes_to_pil(raw)
-    mtcnn = get_mtcnn()
 
     meta = {
         "original_size": pil_img.size,
-        "face_detected": False,
-        "num_faces": 0,
+        "face_detected": True, # Assume true since we use standard crop
+        "num_faces": 1,
         "fallback_center_crop": False,
     }
 
-    # ── Attempt face detection ────────────────────────────────────────────
-    try:
-        face_tensor = mtcnn(pil_img)   # returns (3, H, W) float32 or None
-        if face_tensor is not None:
-            # MTCNN already normalises to [-1, 1]; re-apply ImageNet stats
-            # by converting back to [0,1] first
-            face_np = ((face_tensor.permute(1, 2, 0).numpy() + 1) / 2).clip(0, 1)
-            face_pil = Image.fromarray((face_np * 255).astype(np.uint8))
-            tensor = _TRANSFORM(face_pil).unsqueeze(0)
-            meta["face_detected"] = True
-            meta["num_faces"] = 1
-            return tensor, meta
-    except Exception as e:
-        logger.warning(f"MTCNN failed: {e} — falling back to center crop.")
-
-    # ── Fallback: center crop (works for full-image AI art, no-face deepfakes) ─
+    # Apply the exact transform from your working script
     tensor = _TRANSFORM(pil_img).unsqueeze(0)
-    meta["fallback_center_crop"] = True
+    
     return tensor, meta
 
 

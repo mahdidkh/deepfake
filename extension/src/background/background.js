@@ -62,6 +62,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === "OPEN_URL") {
+    chrome.tabs.create({ url: message.url });
+    sendResponse({ ok: true });
+    return true;
+  }
+
   if (message.type === "GET_API_BASE") {
     chrome.storage.sync.get(["apiBase"], (data) => {
       sendResponse({ apiBase: data.apiBase || "https://your-username-deepfake-detector.hf.space" });
