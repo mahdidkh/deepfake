@@ -25,7 +25,8 @@ from core.config import settings
 from models.loader import get_ensemble, EnsembleDetector
 from utils.preprocessing import preprocess_image, bytes_to_pil
 from utils.heatmap import GradCAMHeatmap
-from utils.synthid import check_synthid
+from forensics.image.synthid import check_synthid
+from forensics.metadata.exif_analyzer import run as analyze_exif
 
 import sys
 import os
@@ -34,65 +35,14 @@ pipeline_two_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../
 if pipeline_two_path not in sys.path:
     sys.path.append(pipeline_two_path)
 
-try:
-    import fft_detector
-except ImportError:
-    fft_detector = None
 
-try:
-    import noise_detector
-except ImportError:
-    noise_detector = None
 
-try:
-    import background_detector
-except ImportError:
-    background_detector = None
 
-try:
-    import correlation_detector
-except ImportError:
-    correlation_detector = None
 
-try:
-    import gradient_detector
-except ImportError:
-    gradient_detector = None
 
-try:
-    import symmetry_detector
-except ImportError:
-    symmetry_detector = None
 
-try:
-    import histogram_detector
-except ImportError:
-    histogram_detector = None
 
-try:
-    import dct_detector
-except ImportError:
-    dct_detector = None
 
-try:
-    import dimension_detector
-except ImportError:
-    dimension_detector = None
-
-try:
-    import glcm_detector
-except ImportError:
-    glcm_detector = None
-
-try:
-    import lbp_detector
-except ImportError:
-    lbp_detector = None
-
-try:
-    import skin_detector
-except ImportError:
-    skin_detector = None
 
 router = APIRouter(prefix="/detect", tags=["Detection"])
 
@@ -109,11 +59,12 @@ class DetectionResult(BaseModel):
     confidence_pct: float          # 0–100%
     verdict: str                   # "REAL" | "FAKE" | "UNCERTAIN"
     model_breakdown: Optional[ModelBreakdown] = None
-    heatmap_base64: Optional[str] = None   # PNG overlay, only when requested
+    heatmap_base64: Optional[str] = None
     face_detected: bool
     processing_ms: float
-    tier_used: int                  # 1 = fast, 2 = full ensemble
-    warning: Optional[str] = None  # e.g. "No face found, used full image"
+    tier_used: int
+    warning: Optional[str] = None
+    exif_analysis: Optional[dict] = None   # EXIF / metadata forensics
 
 
 def _prob_to_verdict(prob: float) -> tuple[bool, str]:
@@ -193,177 +144,6 @@ async def detect_image(
         flags = []
         raw_metrics = {}
         
-        # 1. FFT
-        if fft_detector is not None:
-            if is_night_photo:
-                flags.append("🟢 FFT ignorée (Image de nuit, risque de faux positif).")
-            else:
-                fft_score, fft_flags, metrics = fft_detector.fft_analyze(raw)
-                flatness = metrics.get('flatness', 0.0)
-                raw_metrics['fft'] = flatness
-                if flatness > 0.35: total_points += 4
-                elif fft_score >= 0.8: total_points += 3 # flatness > 0.15
-                elif fft_score >= 0.6: total_points += 2
-                elif fft_score >= 0.4: total_points += 1
-                flags.extend(fft_flags)
-            
-        # 2. Camera Noise / SNR
-        if noise_detector is not None:
-            noise_score, noise_flags, metrics = noise_detector.noise_analyze(raw)
-            snr = metrics.get('snr', 0.0)
-            raw_metrics['snr'] = snr
-            if snr > 50: total_points += 3
-            elif noise_score >= 0.8: total_points += 3
-            elif noise_score >= 0.6: total_points += 2
-            flags.extend(noise_flags)
-            
-        # 3. Background Uniformity
-        if background_detector is not None:
-            bg_score, bg_flags, metrics = background_detector.bg_analyze(raw)
-            bg_std = metrics.get('bg_std', 100.0)
-            raw_metrics['bg_std'] = bg_std
-            pts = 0
-            if bg_score >= 0.8: pts = 2
-            elif bg_score >= 0.6: pts = 1
-            
-            if is_night_photo:
-                pts *= 0.5  # Reduce weight of background analysis
-            
-            total_points += pts
-            flags.extend(bg_flags)
-            
-        # 4. Color Channel Correlation
-        if correlation_detector is not None:
-            corr_score, corr_flags, metrics = correlation_detector.correlation_analyze(raw)
-            gb_corr = metrics.get('gb_corr', 0.0)
-            raw_metrics['gb_corr'] = gb_corr
-            if gb_corr > 0.97: total_points += 4
-            elif corr_score >= 0.8: total_points += 2
-            elif corr_score >= 0.6: total_points += 1
-            flags.extend(corr_flags)
-            
-        # 5. Gradient / Smooth Ratio
-        if gradient_detector is not None:
-            grad_score, grad_flags = gradient_detector.gradient_analyze(raw)
-            if grad_score >= 0.6: total_points += 2
-            elif grad_score >= 0.4: total_points += 1
-            flags.extend(grad_flags)
-            
-        # 6. Facial Symmetry
-        if symmetry_detector is not None:
-            sym_score, sym_flags = symmetry_detector.symmetry_analyze(raw)
-            if sym_score >= 0.3: total_points += 1
-            flags.extend(sym_flags)
-            
-        # 7. Histogram
-        if histogram_detector is not None:
-            hist_score, hist_flags = histogram_detector.histogram_analyze(raw)
-            if hist_score >= 0.6: total_points += 2
-            elif hist_score >= 0.3: total_points += 1
-            flags.extend(hist_flags)
-            
-        # 8. DCT
-        if dct_detector is not None:
-            _, dct_flags = dct_detector.dct_analyze(raw)
-            flags.extend(dct_flags)
-            
-        # 9. Dimension
-        if dimension_detector is not None:
-            dim_score, dim_flags = dimension_detector.dimension_analyze(raw)
-            if dim_score >= 0.6: total_points += 2
-            elif dim_score >= 0.3: total_points += 1
-            flags.extend(dim_flags)
-            
-        # 10. GLCM Texture Analysis
-        if glcm_detector is not None:
-            g_pts, g_flags, g_met = glcm_detector.glcm_analyze(raw)
-            total_points += g_pts
-            flags.extend(g_flags)
-            
-        # 11. LBP Texture Pattern
-        if lbp_detector is not None:
-            l_pts, l_flags, l_met = lbp_detector.lbp_analyze(raw)
-            total_points += l_pts
-            flags.extend(l_flags)
-
-        # 12. Skin HF Check
-        if skin_detector is not None:
-            s_pts, s_flags, s_met = skin_detector.skin_analyze(raw)
-            total_points += s_pts
-            flags.extend(s_flags)
-            
-        # Combine Scoring
-        confidence = (total_points / max_possible) * 100.0
-        
-        # Check Combo Rules
-        f_fft = raw_metrics.get('fft', 0.0)
-        f_gb = raw_metrics.get('gb_corr', 0.0)
-        f_snr = raw_metrics.get('snr', 0.0)
-        f_bg = raw_metrics.get('bg_std', 100.0)
-        
-        combos = []
-        if f_fft > 0.35 and f_gb > 0.97:
-            combos.append(("Combo: FFT + G-B Correlation", 93.0))
-        if f_snr > 55 and f_bg < 5.0:
-            combos.append(("Combo: SNR + Background", 90.0))
-        if f_fft > 0.30 and f_snr > 50 and f_bg < 8.0:
-            combos.append(("Combo: FFT + SNR + Background", 95.0))
-        if f_gb > 0.97 and f_bg < 5.0:
-            combos.append(("Combo: G-B + Background", 91.0))
-            
-        if combos:
-            best = max(combos, key=lambda x: x[1])
-            verdict = "FAKE"
-            is_fake = True
-            confidence = best[1]
-            flags.insert(0, f"🔥 {best[0]} !")
-        else:
-            # Scaling matching the developer guide requirements (26 base max)
-            if total_points >= 18:
-                confidence = max(confidence, 95.0)
-                verdict = "FAKE"
-                is_fake = True
-            elif total_points >= 13:
-                confidence = 80.0
-                verdict = "FAKE"
-                is_fake = True
-            elif total_points >= 8:
-                confidence = 55.0
-                verdict = "UNCERTAIN"
-                is_fake = False
-            elif total_points >= 4:
-                confidence = 25.0
-                verdict = "REAL"  # PROBABLY REAL
-                is_fake = False
-            else:
-                confidence = min(confidence, 10.0)
-                verdict = "REAL"
-                is_fake = False
-            
-        # Format flags visually
-        formatted_flags = []
-        for f in flags:
-            if "Original" in f: formatted_flags.append(f"🟢 {f}")
-            elif "⚠️" in f or "🟠" in f or "Incertain" in f or "Suspect" in f or "JPEG Faible" in f or "Faible Indic" in f: 
-                formatted_flags.append(f"🟠 {f}")
-            else: formatted_flags.append(f"🔴 {f}")
-            
-        warning_msg = f"Points IA : {total_points}/{max_possible}\n" + "\n".join(f"• {f}" for f in formatted_flags)
-        
-        ms = (time.perf_counter() - t0) * 1000
-        
-        return DetectionResult(
-            is_fake=is_fake,
-            confidence_pct=round(confidence, 2),
-            verdict=verdict,
-            model_breakdown=None,
-            heatmap_base64=None,
-            face_detected=False,
-            processing_ms=round(ms, 1),
-            tier_used=3,         # 3 = Scientific Mode
-            warning=warning_msg,
-        )
-
     # ── AI Analysis (Pipeline One) ───────────────────────────────────────────────
     # ── Preprocess ────────────────────────────────────────────────────────
     try:
@@ -406,6 +186,24 @@ async def detect_image(
         except Exception as e:
             logger.warning(f"Heatmap generation failed: {e}")
 
+    # ── EXIF / Metadata Analysis ──────────────────────────────────────────
+    exif_result = None
+    try:
+        exif_score = analyze_exif(raw)
+        if exif_score.available:
+            flag_str, meta_json = exif_score.details.split("|||", 1) if "|||" in exif_score.details else (exif_score.details, "{}")
+            import json as _json
+            exif_result = {
+                "score": exif_score.score,
+                "confidence": exif_score.confidence,
+                "verdict": "FAKE" if exif_score.score >= 0.6 else "REAL",
+                "flags": flag_str,
+                "metadata": _json.loads(meta_json),
+                "available": True,
+            }
+    except Exception as e:
+        logger.warning(f"EXIF analysis failed: {e}")
+
     is_fake, verdict = _prob_to_verdict(final_prob)
     ms = (time.perf_counter() - t0) * 1000
 
@@ -419,6 +217,7 @@ async def detect_image(
         processing_ms=round(ms, 1),
         tier_used=tier,
         warning=warning,
+        exif_analysis=exif_result,
     )
 
 
@@ -427,6 +226,11 @@ async def _fetch_url(url: str) -> bytes:
     # Whitelist only http/https to prevent SSRF
     if not url.startswith(("http://", "https://")):
         raise HTTPException(400, "URL must start with http:// or https://")
+
+    # Streaming platforms don't serve raw image/video bytes via direct GET
+    streaming_domains = ("youtube.com", "youtu.be", "vimeo.com", "fb.watch", "tiktok.com", "instagram.com", "twitter.com", "x.com")
+    if any(domain in url for domain in streaming_domains):
+        raise HTTPException(400, "Streaming platform URLs (YouTube, Vimeo, etc.) cannot be fetched directly. Please upload the file instead.")
 
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:

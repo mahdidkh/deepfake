@@ -104,11 +104,12 @@ def preprocess_video_frames(raw: bytes) -> tuple[torch.Tensor, dict]:
 
         # Evenly spaced indices across the video
         indices = np.linspace(0, total - 1, settings.VIDEO_FRAME_SAMPLE, dtype=int)
-        frames_rgb = vr.get_batch(indices).asnumpy()  # (N, H, W, 3)
-
+        
         tensors = []
         face_hits = 0
-        for frame_np in frames_rgb:
+        
+        for idx in indices:
+            frame_np = vr[idx].asnumpy()
             pil_frame = Image.fromarray(frame_np)
             try:
                 face_tensor = get_mtcnn()(pil_frame)
@@ -122,9 +123,22 @@ def preprocess_video_frames(raw: bytes) -> tuple[torch.Tensor, dict]:
                 pass
             tensors.append(_TRANSFORM(pil_frame))
 
+        # ── Windows fix: release decord file handle before cleanup ────────────
+        del vr
+        import gc
+        gc.collect()
+
         meta["frames_sampled"] = len(tensors)
         meta["face_detected_ratio"] = face_hits / max(len(tensors), 1)
 
         return torch.stack(tensors), meta
     finally:
-        os.unlink(tmp_path)
+        # Retry deletion on Windows (file may still be briefly locked)
+        import time as _time
+        for _ in range(3):
+            try:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                break
+            except OSError:
+                _time.sleep(0.1)

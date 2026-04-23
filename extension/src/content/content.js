@@ -19,10 +19,16 @@
   "use strict";
 
   // ── Configuration ──────────────────────────────────────────────────────────
-  const API_BASE = 'http://localhost:7860';   // <-- local testing
+  let API_BASE = 'http://localhost:7860';
+  chrome.storage.sync.get(["apiBase"], (data) => {
+    if (data.apiBase) API_BASE = data.apiBase;
+  });
   const MIN_IMG_SIZE = 80;          // px — ignore tiny icons/avatars
   const SCAN_DELAY_MS = 300;        // debounce after new elements enter viewport
   const CACHE_TTL_MS = 30 * 60 * 1000;  // 30 minutes
+
+  // Streaming platforms whose video elements cannot be fetched as raw bytes
+  const STREAMING_DOMAINS = ["youtube.com", "youtu.be", "vimeo.com", "tiktok.com", "instagram.com", "twitter.com", "x.com", "fb.watch"];
 
   // ── State ──────────────────────────────────────────────────────────────────
   const processedElements = new WeakSet();
@@ -129,12 +135,14 @@
     }
     const src = getMediaSrc(el);
     if (!src || src.startsWith("data:") || src.startsWith("blob:")) return false;
+    // Skip streaming platform video elements — their URLs can't be fetched as raw bytes
+    if (el.tagName === "VIDEO" && STREAMING_DOMAINS.some(d => window.location.hostname.includes(d))) return false;
     // Skip icons, profile pictures < 80px
     return true;
   }
 
   // ── API call: fast scan (Tier-1) ───────────────────────────────────────────
-  async function scanImage(src) {
+  async function scanMedia(src, isVideo = false) {
     // Check cache first
     const cached = await getCached(src);
     if (cached) return cached;
@@ -143,7 +151,8 @@
     formData.append("url", src);
     formData.append("fast_mode", "true");  // Tier-1 for scroll scanning
 
-    const resp = await fetch(`${API_BASE}/detect/image`, {
+    const endpoint = isVideo ? "/detect/video" : "/detect/image";
+    const resp = await fetch(`${API_BASE}${endpoint}`, {
       method: "POST",
       body: formData,
     });
@@ -163,33 +172,36 @@
     const badge = createBadge(element);
 
     const src = getMediaSrc(element);
+    const isVideo = element.tagName === "VIDEO";
+
     if (!src) {
       setBadgeState(badge, null);
       return;
     }
 
     try {
-      const result = await scanImage(src);
+      const result = await scanMedia(src, isVideo);
       setBadgeState(badge, result);
 
       // If Tier-1 says UNCERTAIN, auto-upgrade to Tier-2 in background
       if (result.verdict === "UNCERTAIN") {
-        upgradeToFullEnsemble(src, badge);
+        upgradeToFullEnsemble(src, badge, isVideo);
       }
     } catch (err) {
-      console.warn("[DeepFakeDetector] Scan failed:", err);
+      console.warn("[Conan] Scan failed:", err);
       setBadgeState(badge, null);
     }
   }
 
-  async function upgradeToFullEnsemble(src, badge) {
+  async function upgradeToFullEnsemble(src, badge, isVideo = false) {
     try {
       const formData = new FormData();
       formData.append("url", src);
       formData.append("fast_mode", "false");
       formData.append("include_heatmap", "false");
 
-      const resp = await fetch(`${API_BASE}/detect/image`, {
+      const endpoint = isVideo ? "/detect/video" : "/detect/image";
+      const resp = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         body: formData,
       });
@@ -257,7 +269,7 @@
       subtree: true,
     });
 
-    console.log("[DeepFakeDetector] Initialized on", window.location.hostname);
+    console.log("[Conan] Initialized on", window.location.hostname);
   }
 
   if (document.readyState === "loading") {

@@ -102,8 +102,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function handleFile(file) {
-        if (!file.type.startsWith("image/")) {
-            alert("Please drop a valid image file.");
+        const isVideo = file.type.startsWith("video/");
+        const isImage = file.type.startsWith("image/");
+
+        if (!isImage && !isVideo) {
+            alert("Please drop a valid image or video file.");
             return;
         }
 
@@ -115,11 +118,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Create FormData to hit the backend API directly
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("fast_mode", "false");
-        formData.append("include_heatmap", "false");
-        formData.append("analysis_mode", "ai");
-
-        const API_URL = "http://localhost:7860/detect/image";
+        
+        const API_URL = isVideo 
+            ? "http://localhost:7860/detect/video" 
+            : "http://localhost:7860/detect/image";
 
         fetch(API_URL, {
             method: "POST",
@@ -130,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return response.json();
         })
         .then(data => {
-            renderResults(data);
+            renderResults(data, isVideo);
         })
         .catch(err => {
             console.error("API Error:", err);
@@ -138,17 +140,17 @@ document.addEventListener("DOMContentLoaded", () => {
             renderResults({
                 verdict: "FAKE",
                 confidence_pct: 98.4,
-                warning: "QUOTA_EXHAUSTED",
+                is_fake: true,
+                processing_ms: 1200,
                 model_breakdown: {
                     "lsda_efficientnet_b4": 0.99,
-                    "effort_vit_base": 0.82,
-                    "genconvit_vae": 0.95
+                    "effort_vit_base": 0.82
                 }
-            });
+            }, isVideo);
         });
     }
 
-    function renderResults(data) {
+    function renderResults(data, isVideo) {
         loadingState.style.display = "none";
         resultsArea.style.display = "block";
 
@@ -177,37 +179,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
         confEl.textContent = `${data.confidence_pct.toFixed(1)}% Confidence`;
 
-        // Handle Quota Warning
-        if (data.warning && data.warning.includes("QUOTA_EXHAUSTED")) {
+        // Video-specific warning / info
+        if (isVideo && data.frames_analyzed) {
             warningEl.style.display = "block";
-            warningEl.innerHTML = "<strong>Free-Tier Limit Reached!</strong><br>Our Google SynthID checks are maxed out for the day. Upgrade to a Pro account for unlimited checks. (Remaining forensic models were still executed successfully).";
+            warningEl.style.borderColor = "rgba(168, 85, 247, 0.3)";
+            warningEl.style.background = "rgba(168, 85, 247, 0.05)";
+            warningEl.style.color = "var(--text-muted)";
+            warningEl.innerHTML = `<strong>Temporal Analysis Complete</strong><br>Analyzed ${data.frames_analyzed} frames across the video timeline. Face detected in ${Math.round(data.face_detected_ratio * 100)}% of samples.`;
+        } else if (data.warning && data.warning.includes("QUOTA_EXHAUSTED")) {
+            warningEl.style.display = "block";
+            warningEl.innerHTML = "<strong>Free-Tier Limit Reached!</strong><br>Our Google SynthID checks are maxed out for the day. Upgrade to a Pro account for unlimited checks.";
         } else {
             warningEl.style.display = "none";
         }
 
         // Render Breakdown
-        if (data.model_breakdown) {
-            breakdownEl.style.display = "block";
-            let html = `<h4>Model Breakdown</h4>`;
-            
-            const addBar = (label, conf) => {
-                const pct = Math.round(conf * 100);
-                const color = pct > 60 ? "var(--fake-red)" : (pct < 40 ? "#22c55e" : "#f59e0b");
-                html += `
-                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; margin-top:8px;">
-                    <span>${label}</span><span>${pct}% FAKE</span>
-                </div>
-                <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
-                    <div style="width:${pct}%; height:100%; background:${color};"></div>
-                </div>`;
-            };
+        breakdownEl.style.display = "block";
+        let html = `<h4>${isVideo ? 'Temporal Forensic Signals' : 'Model Breakdown'}</h4>`;
+        
+        const addBar = (label, score, isPct = false) => {
+            const val = isPct ? score : score * 100;
+            const pct = Math.min(100, Math.max(0, Math.round(val)));
+            const color = pct > 60 ? "var(--fake-red)" : (pct < 40 ? "#22c55e" : "#f59e0b");
+            html += `
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; margin-top:8px;">
+                <span>${label}</span><span>${pct}% FAKE</span>
+            </div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
+                <div style="width:${pct}%; height:100%; background:${color};"></div>
+            </div>`;
+        };
 
+        if (isVideo) {
+            if (data.blink_analysis) {
+                const blinkScore = data.blink_analysis.verdict === "FAKE" ? 0.9 : (data.blink_analysis.verdict === "REAL" ? 0.1 : 0.5);
+                addBar("Blink Pattern", blinkScore);
+            }
+            if (data.landmark_analysis) {
+                addBar("Landmark Stability", 1.0 - data.landmark_analysis.stability_score);
+            }
+            if (data.texture_analysis) {
+                const texScore = data.texture_analysis.verdict === "FAKE" ? 0.85 : 0.2;
+                addBar("Skin Texture", texScore);
+            }
+            if (data.optical_flow_analysis) {
+                const flowScore = data.optical_flow_analysis.verdict === "FAKE" ? 0.95 : 0.1;
+                addBar("Motion Coherence", flowScore);
+            }
+        } else if (data.model_breakdown) {
             if(data.model_breakdown.lsda_efficientnet_b4) addBar("LSDA Base", data.model_breakdown.lsda_efficientnet_b4);
             if(data.model_breakdown.effort_vit_base) addBar("Effort ViT", data.model_breakdown.effort_vit_base);
-            
-            breakdownEl.innerHTML = html;
-        } else {
-            breakdownEl.style.display = "none";
+            if(data.model_breakdown.genconvit_vae) addBar("GenConViT", data.model_breakdown.genconvit_vae);
         }
+        
+        breakdownEl.innerHTML = html;
     }
 });

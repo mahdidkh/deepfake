@@ -47,6 +47,23 @@ class Settings(BaseSettings):
     VIDEO_FRAME_SAMPLE: int = 16   # frames to sample per video
     VIDEO_FRAME_STRIDE: int = 4    # sample every N frames (temporal spread)
 
+    # ── Eye Blink Analysis ────────────────────────────────────────────────
+    BLINK_EAR_THRESHOLD: float = 0.20
+    BLINK_MAX_FRAMES: int = 450    # 15 seconds at 30fps
+
+    # ── Landmark Consistency Analysis ─────────────────────────────────────
+    LANDMARK_JITTER_THRESHOLD: float = 0.015  # Max allowed std of velocity (normalized)
+    LANDMARK_SPIKE_THRESHOLD: float = 0.08   # Max allowed single-frame jump (normalized)
+    LANDMARK_STABILITY_WEIGHT: float = 0.7   # Weight for jitter vs spikes
+    
+    # ── Texture & Skin Frequency Analysis ──────────────────────────────────
+    TEXTURE_VARIANCE_THRESHOLD: float = 50.0  # Laplacian variance < 50 = too smooth
+
+    # ── Optical Flow Analysis ──────────────────────────────────────────────
+    OPTICAL_FLOW_DIVERGENCE_THRESHOLD: float = 0.25  # High = suspicious divergence
+    OPTICAL_FLOW_SAMPLE_PAIRS: int = 12             # Pairs of frames to analyze
+
+
     # ── Tiered Detection ─────────────────────────────────────────────────
     # Tier-1: fast single-model response  (< 150 ms on GPU)
     # Tier-2: full ensemble response      (< 3 s on GPU)

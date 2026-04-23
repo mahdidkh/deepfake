@@ -1,5 +1,5 @@
 /**
- * sidebar-injector.js  — DeepFake Detector
+ * sidebar-injector.js  — Conan
  * Uses Shadow DOM (no iframe) so host-page CSP never blocks it.
  * All UI logic lives here; detection logic stays untouched in content.js.
  */
@@ -86,15 +86,25 @@
 .page { display:none; padding:12px 16px; animation: dfd-fade-in 0.4s ease-out; }
 .page.on { display:block; }
 @keyframes dfd-fade-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-/* Verdict card */
-.vcard { border-radius:var(--r); padding:32px 24px; margin-bottom:20px;
-  text-align:center; background:var(--surface); box-shadow:var(--shadow); border:1px solid var(--border); }
-.vicon { font-size:48px; margin-bottom:16px; }
-.vtxt  { font-size:28px; font-weight:900; letter-spacing:-0.5px; margin-bottom:8px; color:#fff; }
-.vconf { color:var(--dim); font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:1px; }
-.vcard.fake     { border-color:rgba(239,68,68,0.4); background: linear-gradient(135deg, var(--surface) 0%, rgba(239,68,68,0.1) 100%); }
-.vcard.real     { border-color:rgba(34,197,94,0.4); background: linear-gradient(135deg, var(--surface) 0%, rgba(34,197,94,0.1) 100%); }
-.vcard.uncertain{ border-color:rgba(245,158,11,0.4); background: linear-gradient(135deg, var(--surface) 0%, rgba(245,158,11,0.1) 100%); }
+/* Tactical HUD Verdict Card */
+.dfd-tactical-card { position: relative; background: #111; border: 2px solid var(--border); border-radius: 4px; padding: 24px; margin-bottom: 20px; text-align: center; overflow: hidden; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6); z-index: 1; }
+.dfd-tactical-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, 0.1); z-index: -1; pointer-events: none; }
+.dfd-tactical-card.fake { border-color: #ef4444; box-shadow: 0 0 20px rgba(239, 68, 68, 0.3), inset 0 0 15px rgba(239, 68, 68, 0.2); }
+.dfd-tactical-card.fake .dfd-tactical-verdict { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.8), 0 0 20px #ef4444; animation: glitch-flicker 3s infinite; }
+.dfd-tactical-card.fake .dfd-tactical-header { color: #fca5a5; }
+.dfd-tactical-card.real { border-color: #22c55e; box-shadow: 0 0 20px rgba(34, 197, 94, 0.2), inset 0 0 15px rgba(34, 197, 94, 0.1); }
+.dfd-tactical-card.real .dfd-tactical-verdict { color: #22c55e; text-shadow: 0 0 10px rgba(34, 197, 94, 0.8); }
+.dfd-tactical-card.real .dfd-tactical-header { color: #86efac; }
+.dfd-tactical-card.uncertain { border-color: #f59e0b; }
+.dfd-tactical-card.uncertain .dfd-tactical-verdict { color: #f59e0b; }
+.dfd-hazard-stripes { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.08) 15px, transparent 15px, transparent 30px); z-index: -1; animation: pan-stripes 20s linear infinite; }
+@keyframes pan-stripes { from { background-position: 0 0; } to { background-position: 1000px 0; } }
+.dfd-tactical-header { font-family: monospace; font-size: 11px; font-weight: bold; letter-spacing: 2px; margin-bottom: 12px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.dfd-tactical-icon { font-size: 14px; }
+.dfd-tactical-body { background: rgba(0,0,0,0.4); padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); }
+.dfd-tactical-verdict { font-size: 32px; font-weight: 900; font-family: 'Inter', sans-serif; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 4px; }
+.dfd-tactical-conf { font-size: 13px; font-family: monospace; color: #fff; opacity: 0.8; }
+@keyframes glitch-flicker { 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; } 20%, 24%, 55% { opacity: 0.4; } }
 /* Breakdown */
 .bsect { background:var(--surface); box-shadow:var(--shadow); border:1px solid var(--border);
   border-radius:var(--r); padding:20px; margin-bottom:20px; }
@@ -264,6 +274,54 @@
 .pricing-status { text-align: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 8px; background: rgba(255,255,255,0.05); color: var(--dim); }
 .upgrade-btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--grad); color: white; font-weight: 800; font-size: 13px; cursor: pointer; transition: all 0.3s; }
 .upgrade-btn:hover { box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4); }
+
+/* Biometric Scanner */
+.dfd-biometric-scanner { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; background: rgba(168, 85, 247, 0.05); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 16px; margin-bottom: 20px; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+.dfd-scanner-target { position: relative; width: 80px; height: 80px; border: 2px solid rgba(168, 85, 247, 0.3); margin-bottom: 20px; background: linear-gradient(rgba(168, 85, 247, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(168, 85, 247, 0.1) 1px, transparent 1px); background-size: 10px 10px; overflow: hidden; }
+.dfd-scanner-laser-line { position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: #a855f7; box-shadow: 0 0 10px 3px rgba(168, 85, 247, 0.8); animation: laser-scan 1.5s infinite alternate ease-in-out; }
+@keyframes laser-scan { 0% { top: 0%; opacity: 0.5; } 50% { opacity: 1; } 100% { top: calc(100% - 2px); opacity: 0.5; } }
+.dfd-scanner-text { font-family: monospace; color: #fff; font-size: 13px; font-weight: bold; letter-spacing: 1px; margin-bottom: 8px; text-shadow: 0 0 8px rgba(168, 85, 247, 0.8); }
+.dfd-typing-text { border-right: 2px solid #a855f7; white-space: nowrap; overflow: hidden; display: inline-block; animation: type-text 2s steps(30, end) infinite, blink-cursor 0.75s step-end infinite; }
+@keyframes type-text { 0%, 20% { max-width: 0; } 80%, 100% { max-width: 100%; } }
+@keyframes blink-cursor { 0%, 100% { border-color: transparent; } 50% { border-color: #a855f7; } }
+.dfd-scanner-logs { font-family: monospace; color: var(--dim); font-size: 10px; text-align: center; line-height: 1.4; opacity: 0.8; animation: log-flicker 3s infinite; }
+@keyframes log-flicker { 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 0.8; } 20%, 24%, 55% { opacity: 0.2; } }
+
+/* Dashboard Stats Row */
+.dash-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+.stat-card { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; text-align:center; }
+.stat-val { font-size:22px; font-weight:900; color:var(--accent); font-family:monospace; }
+.stat-val.fake { color:var(--fake); }
+.stat-val.real { color:var(--real); }
+.stat-lbl { font-size:10px; color:var(--dim); margin-top:4px; text-transform:uppercase; letter-spacing:1px; }
+
+/* Charts Row */
+.charts-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.chart-card { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.chart-title { font-size:11px; font-weight:800; color:var(--dim); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+canvas.radar-canvas { width:100%; height:180px; display:block; }
+canvas.bar-canvas { width:100%; height:180px; display:block; }
+
+/* Detector Grid */
+.det-grid-title { font-size:13px; font-weight:800; color:#fff; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.det-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+.det-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px; transition:border-color 0.2s; }
+.det-card:hover { border-color:rgba(168,85,247,0.4); }
+.det-card.fake-card { border-color:rgba(239,68,68,0.3); }
+.det-card.real-card { border-color:rgba(34,197,94,0.2); }
+.det-card.na-card { opacity:0.5; }
+.det-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.det-name { font-size:11px; font-weight:700; color:#fff; }
+.det-badge { font-size:10px; font-weight:800; padding:2px 8px; border-radius:20px; }
+.det-badge.fake { background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4); }
+.det-badge.real { background:rgba(34,197,94,0.2); color:#22c55e; border:1px solid rgba(34,197,94,0.4); }
+.det-badge.na { background:rgba(163,163,181,0.1); color:var(--dim); border:1px solid var(--border); }
+.det-bar-track { height:4px; background:rgba(255,255,255,0.08); border-radius:4px; margin-bottom:6px; overflow:hidden; }
+.det-bar-fill { height:100%; border-radius:4px; transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.det-bar-fill.fake { background:linear-gradient(90deg,#ef4444,#dc2626); }
+.det-bar-fill.real { background:linear-gradient(90deg,#22c55e,#16a34a); }
+.det-bar-fill.na { background:var(--border); }
+.det-detail { font-size:10px; color:var(--dim); line-height:1.3; }
 `;
 
   /* ── HTML template ──────────────────────────────────────────────────────── */
@@ -273,7 +331,7 @@
   <div class="lscr" id="dfd-lscr">
     <div class="lcnt">
       <div class="llogo" id="dfd-limg-wrap"></div>
-      <div class="ltit">DeepFake Detector</div>
+      <div class="ltit">Conan</div>
       <div class="lstat">
         <div class="loader"></div>
         <span>Initializing security protocols...</span>
@@ -283,7 +341,7 @@
   </div>
 
   <div class="hdr">
-    <div class="hdr-title"><img id="dyn-hdr-logo" style="width:28px; height:28px; border-radius:6px; object-fit:cover;" alt="logo"> DeepFake Detector</div>
+    <div class="hdr-title"><img id="dyn-hdr-logo" style="width:28px; height:28px; border-radius:6px; object-fit:cover;" alt="logo"> Conan</div>
     <div style="display: flex; gap: 8px; align-items: center;">
       <button class="dfd-header-upgrade" id="nav-pricing-btn">💎 Upgrade</button>
       <span class="ver">v1.0</span>
@@ -306,8 +364,8 @@
       </div>
       <div class="urow">
         <input class="urlinput" id="url-in" type="text" placeholder="Paste image URL…">
-        <input type="file" id="file-in" accept="image/*" style="display:none">
-        <button class="up-btn-style" id="up-btn" title="Upload local image">
+        <input type="file" id="file-in" accept="image/*,video/*" style="display:none">
+        <button class="up-btn-style" id="up-btn" title="Upload local image or video">
           <svg viewBox="0 0 256 256" height="20" width="24" xmlns="http://www.w3.org/2000/svg">
             <path d="M74.34 85.66a8 8 0 0 1 11.32-11.32L120 108.69V24a8 8 0 0 1 16 0v84.69l34.34-34.35a8 8 0 0 1 11.32 11.32l-48 48a8 8 0 0 1-11.32 0ZM240 136v64a16 16 0 0 1-16 16H32a16 16 0 0 1-16-16v-64a16 16 0 0 1 16-16h52.4a4 4 0 0 1 2.83 1.17L111 145a24 24 0 0 0 34 0l23.8-23.8a4 4 0 0 1 2.8-1.2H224a16 16 0 0 1 16 16m-40 32a12 12 0 1 0-12 12a12 12 0 0 0 12-12" fill="currentColor"></path>
           </svg>
@@ -323,7 +381,7 @@
             <path d="M12 5v2M12 17v2M5 12H7M17 12h2" stroke="currentColor"/>
           </svg>
           <div class="holo-t1">FORENSIC UPLOAD BAY</div>
-          <div class="holo-t2">Drag & Drop target here to initiate deep analysis</div>
+          <div class="holo-t2">Drag & Drop image or video here to initiate analysis</div>
           <div class="holo-t3">or click to browse local files</div>
         </div>
       </div>
@@ -504,7 +562,7 @@
   /* ── Toggle button ────────────────────────────────────────────────────── */
   const tb = document.createElement("button");
   tb.id = "dfd-tb";
-  tb.setAttribute("aria-label", "Toggle DeepFake Detector");
+  tb.setAttribute("aria-label", "Toggle Conan");
   tb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
     width="14" height="14"><path d="M15 18l-6-6 6-6"/></svg>`;
@@ -686,47 +744,85 @@
     e.preventDefault();
     dz.style.background = ""; dz.style.borderColor = "transparent";
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith("image/")) doScanFile(file);
+    if (file && (file.type.startsWith("image/") || file.type.startsWith("video/"))) doScanFile(file);
   });
 
   async function doScan(url) {
     $("url-in").value = url;
-    showSpin();
+    
+    // Patterns for direct video file URLs (downloadable)
+    const directVideoPatterns = [/\.mp4(\?|$)/i, /\.webm(\?|$)/i, /\.mov(\?|$)/i, /\.mkv(\?|$)/i, /\.avi(\?|$)/i];
+    // Patterns for streaming platforms (will be downloaded by backend using yt-dlp)
+    const streamingPatterns = [/youtube\.com/i, /youtu\.be/i, /vimeo\.com/i, /fb\.watch/i, /tiktok\.com/i, /instagram\.com/i, /twitter\.com/i, /x\.com/i];
+
+    const isDirectVideo = directVideoPatterns.some(p => p.test(url));
+    const isStreamingUrl = streamingPatterns.some(p => p.test(url));
+    const isVideo = isDirectVideo || isStreamingUrl; // Both types are now supported
+
+    const scanBtn = $("scan-btn");
+    if (isVideo) scanBtn.textContent = "🎥 Scan";
+    else scanBtn.textContent = "Scan";
+
+    showSpin(url);
     try {
       const fd = new FormData();
       fd.append("url", url);
-      await sendToApi(fd, url);
+      await sendToApi(fd, url, isVideo);
     } catch (e) { showError(e.message); }
   }
 
   async function doScanFile(file) {
     $("url-in").value = file.name;
-    showSpin();
+    const isVideo = file.type.startsWith("video/");
+    let previewUrl = "";
+    if (isVideo) {
+      previewUrl = chrome.runtime.getURL("icons/video-icon.png");
+    } else {
+      previewUrl = URL.createObjectURL(file);
+    }
+    showSpin(previewUrl);
     try {
       const fd = new FormData();
-      fd.append("file", file); // Send binary file
-      await sendToApi(fd, "Local Image");
+      fd.append("file", file);
+      await sendToApi(fd, isVideo ? "Local Video" : "Local Image", isVideo);
     } catch (e) { showError(e.message); }
   }
 
-  async function sendToApi(fd, src) {
+  async function sendToApi(fd, src, isVideo = false) {
     fd.append("fast_mode", "false");
     fd.append("include_heatmap", String(showHeatmaps));
     const modeSelect = $("analysis-mode");
     fd.append("analysis_mode", modeSelect ? modeSelect.value : "ai");
 
-    const r = await fetch(`${API_BASE}/detect/image`, { method: "POST", body: fd });
+    const endpoint = isVideo ? "/detect/video" : "/detect/image";
+    const r = await fetch(`${API_BASE}${endpoint}`, { method: "POST", body: fd });
     if (!r.ok) { 
       const e = await r.json().catch(() => ({ detail: r.statusText })); 
       throw new Error(e.detail || r.statusText); 
     }
     const res = await r.json();
-    renderResult(res, src);
+    renderResult(res, src, isVideo);
     saveHistory({ src, verdict: res.verdict, confidence_pct: res.confidence_pct });
   }
 
-  function showSpin() {
-    $("result-area").innerHTML = `<div class="spin"><br>Analyzing with ensemble…</div>`;
+  function showSpin(imgSrc = null) {
+    let bgStyle = '';
+    if (imgSrc) {
+        bgStyle = `background: url('${imgSrc}') center/cover no-repeat, linear-gradient(rgba(168, 85, 247, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(168, 85, 247, 0.1) 1px, transparent 1px); background-blend-mode: color-dodge, normal, normal;`;
+    }
+    $("result-area").innerHTML = `
+      <div class="dfd-biometric-scanner">
+        <div class="dfd-scanner-target" style="${bgStyle}">
+          <div class="dfd-scanner-laser-line"></div>
+        </div>
+        <div class="dfd-scanner-text">
+          <span class="dfd-typing-text">EXTRACTING FORENSIC ARTIFACTS...</span>
+        </div>
+        <div class="dfd-scanner-logs">
+          [CHECKSUM: VALIDATING]<br>
+          [RUNNING ENSEMBLE NETWORKS]
+        </div>
+      </div>`;
   }
 
   function showError(msg) {
@@ -734,76 +830,370 @@
   }
 
   /* ── Render result ──────────────────────────────────────────────────────── */
-  function renderResult(res, src) {
-    const { verdict, confidence_pct, model_breakdown, heatmap_base64,
-      face_detected, processing_ms, tier_used, warning } = res;
-    const cls = verdict.toLowerCase();
-    const icon = verdict === "FAKE" ? "🔴" : verdict === "REAL" ? "🟢" : "🟠";
-    const conf = verdict === "REAL" ? `${(100 - confidence_pct).toFixed(1)}% real` : `${confidence_pct.toFixed(1)}% fake`;
+  function renderResult(res, src, isVideo = false) {
+    const {
+      verdict, confidence_pct, model_breakdown, heatmap_base64,
+      face_detected, processing_ms, tier_used, warning,
+      blink_analysis, landmark_analysis, texture_analysis, optical_flow_analysis,
+      rppg_analysis, synthid_detected, frequency_analysis, noise_floor_analysis,
+      lsda_score, exif_analysis, frames_analyzed, face_detected_ratio
+    } = res;
 
-    let breakdown = "";
-    if (model_breakdown) {
-      breakdown = `<div class="bsect"><div class="btitle">Model Breakdown</div>
-        ${bar("LSDA (EfficientNet-B4)", model_breakdown.lsda_efficientnet_b4)}
-        ${bar("Effort (ViT-Base)", model_breakdown.effort_vit_base)}
-        ${bar("GenConViT VAE", model_breakdown.genconvit_vae)}
-      </div>`;
-    }
-    let heatmap = "";
-    if (showHeatmaps) {
-      heatmap = heatmap_base64
-        ? `<div class="hmap"><div class="btitle">GradCAM</div><img src="data:image/png;base64,${heatmap_base64}" alt="heatmap"></div>`
-        : `<div class="hmap"><div class="btitle">GradCAM Heatmap</div><button class="gbtn" id="load-hm" data-src="${src}">🔥 Load Heatmap</button></div>`;
-    }
-    const meta = [
-      tier_used === 3 ? "🔬 Analyse Scientifique" : (face_detected ? "✅ Face" : "⚠️ No face"),
-      `Tier ${tier_used}`,
-      `${processing_ms.toFixed(0)}ms`
-    ].join(" · ");
+    const isFake = verdict === "FAKE";
+    const isUncertain = verdict === "UNCERTAIN";
+    const verdictColor = isFake ? "fake" : (isUncertain ? "warn" : "real");
+    const verdictIcon = isFake ? "🔴" : (isUncertain ? "🟠" : "🟢");
 
+    // ── Build detector list ──────────────────────────────────────────────
+    const detectors = [];
+
+    if (isVideo) {
+      if (lsda_score != null) {
+        detectors.push({ name: "LSDA EfficientNet-B4", score: lsda_score, detail: `Fake prob: ${lsda_score.toFixed(3)}` });
+      }
+      if (blink_analysis) {
+        const s = blink_analysis.verdict === "FAKE" ? 0.9 : 0.1;
+        detectors.push({ name: "Eye Blink Pattern", score: s, detail: blink_analysis.details || "" });
+      }
+      if (landmark_analysis) {
+        const s = 1.0 - (landmark_analysis.stability_score || 0.5);
+        detectors.push({ name: "Landmark Stability", score: s, detail: `Stability: ${(landmark_analysis.stability_score * 100).toFixed(0)}%` });
+      }
+      if (texture_analysis) {
+        const s = texture_analysis.verdict === "FAKE" ? 0.85 : 0.2;
+        detectors.push({ name: "Skin Texture", score: s, detail: texture_analysis.details || "" });
+      }
+      if (optical_flow_analysis) {
+        const s = optical_flow_analysis.verdict === "FAKE" ? 0.95 : 0.1;
+        detectors.push({ name: "Motion Coherence", score: s, detail: optical_flow_analysis.details || "" });
+      }
+      if (rppg_analysis) {
+        if (rppg_analysis.available) {
+          detectors.push({ name: "rPPG Biological Signal", score: rppg_analysis.score, detail: rppg_analysis.details || "" });
+        } else {
+          detectors.push({ name: "rPPG Biological Signal", score: null, detail: "N/A for short videos" });
+        }
+      }
+    } else {
+      if (model_breakdown) {
+        detectors.push({ name: "LSDA EfficientNet-B4", score: model_breakdown.lsda_efficientnet_b4, detail: `Fake prob: ${model_breakdown.lsda_efficientnet_b4.toFixed(3)}` });
+        if (model_breakdown.effort_vit_base > 0)
+          detectors.push({ name: "Vision Transformer (ViT)", score: model_breakdown.effort_vit_base, detail: `Fake prob: ${model_breakdown.effort_vit_base.toFixed(3)}` });
+        if (model_breakdown.genconvit_vae > 0)
+          detectors.push({ name: "GenConViT-VAE", score: model_breakdown.genconvit_vae, detail: `Fake prob: ${model_breakdown.genconvit_vae.toFixed(3)}` });
+      } else if (lsda_score != null) {
+        detectors.push({ name: "LSDA EfficientNet-B4", score: lsda_score, detail: `Fake prob: ${lsda_score.toFixed(3)}` });
+      }
+      detectors.push({ name: "Eye Blink Analysis", score: null, detail: "N/A for images" });
+    }
+
+    // Common detectors
+    if (frequency_analysis) {
+      if (frequency_analysis.available) {
+        detectors.push({ name: "Frequency Analysis (FFT)", score: frequency_analysis.score, detail: frequency_analysis.details || "" });
+      } else {
+        detectors.push({ name: "Frequency Analysis (FFT)", score: null, detail: "Unavailable" });
+      }
+    }
+    if (noise_floor_analysis) {
+      if (noise_floor_analysis.available) {
+        detectors.push({ name: "Noise Floor Analysis", score: noise_floor_analysis.score, detail: noise_floor_analysis.details || "" });
+      } else {
+        detectors.push({ name: "Noise Floor Analysis", score: null, detail: "Unavailable" });
+      }
+    }
+    const synthScore = synthid_detected === true ? 0.97 : synthid_detected === false ? 0.03 : null;
+    detectors.push({
+      name: "SynthID Watermark",
+      score: synthScore,
+      detail: synthid_detected === true ? "Google AI watermark detected" : synthid_detected === false ? "No SynthID watermark" : "Not checked"
+    });
+
+    // EXIF / Metadata
+    if (exif_analysis && exif_analysis.available) {
+      detectors.push({
+        name: "Metadata / EXIF",
+        score: exif_analysis.score,
+        detail: exif_analysis.flags || "Click to view metadata",
+        exifData: exif_analysis.metadata,
+        clickable: true,
+      });
+    } else {
+      detectors.push({ name: "Metadata / EXIF", score: null, detail: "Not available" });
+    }
+
+    const activeDetectors = detectors.filter(d => d.score != null).length;
+    const totalDetectors = detectors.length;
+
+    // ── Warning HTML ─────────────────────────────────────────────────────
     let warningHtml = "";
     if (warning) {
-        if (warning.includes("QUOTA_EXHAUSTED")) {
-            const timeUntilReset = getTimeUntilReset();
-            const cleanWarning = warning.replace("QUOTA_EXHAUSTED", "").trim();
-            warningHtml = `
-            <div class="quota-alert">
-                <div class="quota-title">⚠️ SynthID API Expired</div>
-                <div class="quota-desc">You've hit the Gemini free-tier daily limit. Deepfake detection is continuing without Google SynthID checks.</div>
-                <div class="quota-time">Back in ${timeUntilReset}</div>
-                <button class="quota-upgrade-btn" id="show-pricing-btn">View Upgrade Options</button>
-            </div>
-            ${cleanWarning ? `<div style="font-size:12px;color:var(--warn);margin-bottom:10px;padding:10px;background:rgba(245,158,11,.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${cleanWarning}</div>` : ""}`;
-        } else {
-            warningHtml = `<div style="font-size:12px;color:var(--warn);margin-bottom:10px;padding:10px;background:rgba(245,158,11,.1);border-radius:6px;white-space:pre-wrap;line-height:1.4;">⚠️ ${warning}</div>`;
-        }
+      if (warning.includes("QUOTA_EXHAUSTED")) {
+        const timeUntilReset = getTimeUntilReset();
+        const cleanWarning = warning.replace("QUOTA_EXHAUSTED", "").trim();
+        warningHtml = `<div class="quota-alert">
+          <div class="quota-title">⚠️ SynthID API Expired</div>
+          <div class="quota-desc">Daily Gemini limit reached. Detection continues without SynthID.</div>
+          <div class="quota-time">Resets in ${timeUntilReset}</div>
+          <button class="quota-upgrade-btn" id="show-pricing-btn">View Upgrade Options</button>
+        </div>`;
+      } else {
+        warningHtml = `<div style="font-size:11px;color:var(--warn);margin-bottom:10px;padding:8px 12px;background:rgba(245,158,11,.1);border-radius:8px;">⚠️ ${warning}</div>`;
+      }
     }
 
-    $("result-area").innerHTML = `
-      <div class="vcard ${cls}">
-        <div class="vicon">${icon}</div>
-        <div class="vtxt">${verdict}</div>
-        <div class="vconf">${conf}</div>
-      </div>
-      ${warningHtml}
-      ${breakdown}${heatmap}
-      <div style="font-size:10px;color:var(--dim);text-align:center;margin-top:8px">${meta}</div>
-      <button class="gbtn" style="margin-top:10px" id="share-btn"
-        data-res="${encodeURIComponent(JSON.stringify(res))}" data-src="${src}">📤 Copy Report</button>`;
+    // ── Stats row ────────────────────────────────────────────────────────
+    const fakePct = confidence_pct.toFixed(1);
+    const realPct = (100 - confidence_pct).toFixed(1);
+    const displayPct = isFake ? fakePct : realPct;
+    const confLabel = isFake ? "Fake Probability" : "Real Probability";
+    const timeS = (processing_ms / 1000).toFixed(2) + "s";
 
+    const statsHtml = `
+    <div class="dash-stats">
+      <div class="stat-card">
+        <div class="stat-val ${verdictColor}">${displayPct}%</div>
+        <div class="stat-lbl">${confLabel}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${verdictIcon} ${verdict}</div>
+        <div class="stat-lbl">Verdict</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${activeDetectors}/${totalDetectors}</div>
+        <div class="stat-lbl">Detectors Run</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${timeS}</div>
+        <div class="stat-lbl">Analysis Time</div>
+      </div>
+    </div>`;
+
+    // ── Detector cards ───────────────────────────────────────────────────
+    const detCardsHtml = detectors.map(d => {
+      if (d.score === null) {
+        return `<div class="det-card na-card">
+          <div class="det-header">
+            <span class="det-name">${d.name}</span>
+            <span class="det-badge na">N/A</span>
+          </div>
+          <div class="det-bar-track"><div class="det-bar-fill na" style="width:0%"></div></div>
+          <div class="det-detail">${d.detail}</div>
+        </div>`;
+      }
+      const pct = Math.round(d.score * 100);
+      const cls = pct >= 60 ? "fake" : "real";
+      const label = pct >= 60 ? `FAKE ${pct}%` : `REAL ${100 - pct}%`;
+      const clickAttr = d.clickable ? `data-exif="${encodeURIComponent(JSON.stringify(d.exifData || {}))}" style="cursor:pointer;"` : "";
+      const clickHint = d.clickable ? `<span style="font-size:9px;color:var(--accent);margin-left:4px;">🔍 Click for details</span>` : "";
+      return `<div class="det-card ${cls}-card${d.clickable ? " exif-card" : ""}" ${clickAttr}>
+        <div class="det-header">
+          <span class="det-name">${d.name}${clickHint}</span>
+          <span class="det-badge ${cls}">${label}</span>
+        </div>
+        <div class="det-bar-track"><div class="det-bar-fill ${cls}" style="width:${pct}%"></div></div>
+        <div class="det-detail">${d.detail}</div>
+      </div>`;
+    }).join("");
+
+    // ── Heatmap ──────────────────────────────────────────────────────────
+    let heatmapHtml = "";
+    if (!isVideo && showHeatmaps) {
+      heatmapHtml = heatmap_base64
+        ? `<div class="chart-card" style="margin-bottom:16px;"><div class="chart-title">🔥 GradCAM — Where the AI looked</div><img src="data:image/png;base64,${heatmap_base64}" style="width:100%;border-radius:8px;" alt="heatmap"></div>`
+        : `<div class="chart-card" style="margin-bottom:16px;"><div class="chart-title">🔥 GradCAM Heatmap</div><button class="gbtn" id="load-hm" data-src="${src}">Load Heatmap (re-scan)</button></div>`;
+    }
+
+    // ── Meta info ─────────────────────────────────────────────────────────
+    const metaStr = isVideo
+      ? `🎥 ${frames_analyzed || 0} frames · 👤 ${Math.round((face_detected_ratio || 0) * 100)}% face coverage · ${processing_ms.toFixed(0)}ms`
+      : `${face_detected ? "✅ Face detected" : "⚠️ No face"} · Tier ${tier_used} · ${processing_ms.toFixed(0)}ms`;
+
+    // ── Assemble full HTML ────────────────────────────────────────────────
+    $("result-area").innerHTML = `
+      ${warningHtml}
+      ${statsHtml}
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">📡 Forensic Radar</div>
+          <canvas class="radar-canvas" id="radar-chart" width="220" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📊 Score Breakdown</div>
+          <canvas class="bar-canvas" id="bar-chart" width="220" height="180"></canvas>
+        </div>
+      </div>
+      <div class="det-grid-title">🔬 Detector Breakdown</div>
+      <div class="det-grid">${detCardsHtml}</div>
+      ${heatmapHtml}
+      <div style="font-size:10px;color:var(--dim);text-align:center;margin-bottom:8px">${metaStr}</div>
+      <button class="gbtn" id="share-btn" data-res="${encodeURIComponent(JSON.stringify(res))}" data-src="${src}">📤 Copy Report</button>
+    `;
+
+    // ── Draw charts ───────────────────────────────────────────────────────
+    const activeD = detectors.filter(d => d.score != null);
+    if (activeD.length >= 3) {
+      requestAnimationFrame(() => drawRadar("radar-chart", activeD));
+    }
+    requestAnimationFrame(() => drawBarChart("bar-chart", activeD));
+
+    // ── Re-attach events ──────────────────────────────────────────────────
     $("load-hm")?.addEventListener("click", (e) => doScan(e.target.dataset.src));
+    $("show-pricing-btn")?.addEventListener("click", () => {
+      $("pricing-modal")?.classList.add("active");
+    });
     $("share-btn")?.addEventListener("click", (e) => {
       const r2 = JSON.parse(decodeURIComponent(e.target.dataset.res));
       const lines = [
-        "🕵️ DeepFake Detector Report", "─────────────────────────",
-        `Verdict:    ${r2.verdict}`, `Confidence: ${r2.confidence_pct.toFixed(1)}%`,
-        `Face found: ${r2.face_detected ? "Yes" : "No"}`, `Tier: ${r2.tier_used === 1 ? "Fast" : "Full Ensemble"}`,
-        "", `Source: ${e.target.dataset.src}`, `Scanned: ${new Date().toLocaleString()}`
+        "🕵️ Conan Forensic Report", "═══════════════════════════",
+        `Verdict:    ${r2.verdict}`,
+        `Confidence: ${r2.confidence_pct.toFixed(1)}%`,
+        `Detectors:  ${activeDetectors}/${totalDetectors} ran`,
+        `Time:       ${timeS}`,
+        "", `Source: ${e.target.dataset.src}`,
+        `Scanned: ${new Date().toLocaleString()}`
       ];
       navigator.clipboard.writeText(lines.join("\n")).then(() => {
         e.target.textContent = "✅ Copied!";
         setTimeout(() => { e.target.textContent = "📤 Copy Report"; }, 2000);
       });
+    });
+
+    // ── EXIF card click → show metadata modal ─────────────────────────────
+    shadow.querySelectorAll(".exif-card").forEach(card => {
+      card.addEventListener("click", () => {
+        try {
+          const data = JSON.parse(decodeURIComponent(card.dataset.exif || "{}"));
+          showExifModal(data);
+        } catch (_) {}
+      });
+    });
+  }
+
+  function drawRadar(canvasId, detectors) {
+    const canvas = shadow.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.offsetWidth || 220;
+    const H = canvas.offsetHeight || 180;
+    canvas.width = W;
+    canvas.height = H;
+
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(cx, cy) - 28;
+    const N = detectors.length;
+    const angles = detectors.map((_, i) => (i / N) * Math.PI * 2 - Math.PI / 2);
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid rings
+    [0.25, 0.5, 0.75, 1.0].forEach(r => {
+      ctx.beginPath();
+      angles.forEach((a, i) => {
+        const x = cx + Math.cos(a) * R * r;
+        const y = cy + Math.sin(a) * R * r;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(168,85,247,0.15)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Axes
+    angles.forEach(a => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      ctx.strokeStyle = "rgba(168,85,247,0.2)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Data polygon
+    ctx.beginPath();
+    detectors.forEach((d, i) => {
+      const r = d.score * R;
+      const x = cx + Math.cos(angles[i]) * r;
+      const y = cy + Math.sin(angles[i]) * r;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(239,68,68,0.15)";
+    ctx.fill();
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Data points
+    detectors.forEach((d, i) => {
+      const r = d.score * R;
+      const x = cx + Math.cos(angles[i]) * r;
+      const y = cy + Math.sin(angles[i]) * r;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = d.score >= 0.6 ? "#ef4444" : "#22c55e";
+      ctx.fill();
+    });
+
+    // Labels
+    ctx.font = "9px Inter, sans-serif";
+    ctx.fillStyle = "rgba(163,163,181,0.9)";
+    ctx.textAlign = "center";
+    detectors.forEach((d, i) => {
+      const labelR = R + 16;
+      const x = cx + Math.cos(angles[i]) * labelR;
+      const y = cy + Math.sin(angles[i]) * labelR + 3;
+      const short = d.name.split(" ").slice(0, 2).join(" ");
+      ctx.fillText(short, x, y);
+    });
+  }
+
+  function drawBarChart(canvasId, detectors) {
+    const canvas = shadow.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.offsetWidth || 220;
+    const H = canvas.offsetHeight || 180;
+    canvas.width = W;
+    canvas.height = H;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const barH = 14;
+    const gap = 4;
+    const labelW = 90;
+    const maxBarW = W - labelW - 40;
+    const startY = 8;
+
+    detectors.forEach((d, i) => {
+      const y = startY + i * (barH + gap);
+      const pct = Math.round(d.score * 100);
+      const barW = d.score * maxBarW;
+      const color = d.score >= 0.6 ? "#ef4444" : "#22c55e";
+
+      ctx.font = "9px Inter, sans-serif";
+      ctx.fillStyle = "rgba(200,200,220,0.85)";
+      ctx.textAlign = "right";
+      const short = d.name.length > 16 ? d.name.slice(0, 14) + "…" : d.name;
+      ctx.fillText(short, labelW - 4, y + barH - 3);
+
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.beginPath();
+      ctx.roundRect(labelW, y, maxBarW, barH, 3);
+      ctx.fill();
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.roundRect(labelW, y, barW, barH, 3);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.font = "bold 9px Inter, sans-serif";
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "left";
+      ctx.fillText(`${pct}`, labelW + barW + 4, y + barH - 3);
     });
   }
 
@@ -812,6 +1202,37 @@
     const cls = pct >= 60 ? "high" : pct >= 40 ? "mid" : "low";
     return `<div class="mrow"><div class="mhdr"><span class="mname">${name}</span><span class="mprob">${pct}% fake</span></div>
       <div class="btrack"><div class="bfill ${cls}" style="width:${pct}%"></div></div></div>`;
+  }
+
+  function showExifModal(data) {
+    // Remove existing modal if any
+    shadow.getElementById("exif-modal")?.remove();
+
+    const rows = Object.entries(data).map(([k, v]) =>
+      `<tr><td style="color:var(--dim);padding:5px 8px;font-size:11px;white-space:nowrap;border-bottom:1px solid rgba(168,85,247,0.1);">${k}</td>
+       <td style="color:#fff;padding:5px 8px;font-size:11px;word-break:break-all;border-bottom:1px solid rgba(168,85,247,0.1);">${String(v)}</td></tr>`
+    ).join("");
+
+    const modal = document.createElement("div");
+    modal.id = "exif-modal";
+    modal.style.cssText = `position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:99999;display:flex;align-items:center;justify-content:center;`;
+    modal.innerHTML = `
+      <div style="background:#1e152e;border:1px solid rgba(168,85,247,0.3);border-radius:16px;width:90%;max-width:420px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,0.6);">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(168,85,247,0.2);">
+          <span style="font-weight:800;font-size:14px;color:#fff;">🗂️ Metadata / EXIF Details</span>
+          <button id="exif-close" style="background:transparent;border:none;color:#a3a3b5;font-size:20px;cursor:pointer;line-height:1;">&times;</button>
+        </div>
+        <div style="overflow-y:auto;padding:8px 4px;flex:1;">
+          ${rows.length > 0
+            ? `<table style="width:100%;border-collapse:collapse;">${rows}</table>`
+            : `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;">No metadata fields found</div>`
+          }
+        </div>
+      </div>`;
+
+    shadow.appendChild(modal);
+    shadow.getElementById("exif-close").addEventListener("click", () => modal.remove());
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
   }
 
   /* ── History ─────────────────────────────────────────────────────────────── */
@@ -900,7 +1321,7 @@
   document.documentElement.appendChild(rh);
   document.documentElement.appendChild(tb);
 
-  console.log("[DeepFakeDetector] Sidebar ready (Shadow DOM)");
+  console.log("[Conan] Sidebar ready (Shadow DOM)");
 
   /* ── Extra Logic (Pricing Modal & Reset Time) ────────────────────────────── */
   function getTimeUntilReset() {
@@ -939,12 +1360,6 @@
       }
   });
   
-  // This listener must be bound after renderResult finishes inserting HTML
-  const originalRender = renderResult;
-  renderResult = function(res, src) {
-      originalRender(res, src);
-      $("show-pricing-btn")?.addEventListener("click", () => {
-          $("pricing-modal")?.classList.add("active");
-      });
-  };
+  // show-pricing-btn is handled inside renderResult directly
+
 })();

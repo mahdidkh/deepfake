@@ -1,5 +1,5 @@
 """
-utils/synthid.py
+forensics/image/synthid.py
 ─────────────────────────────────────────────────────────────────────────────
 Detection of Google AI SynthID watermarks using Gemini.
 
@@ -88,14 +88,12 @@ async def _fetch_analysis(img_bytes: bytes, mime: str) -> str | None:
     image_part = types.Part.from_bytes(data=img_bytes, mime_type=mime)
 
     prompt = (
-        "Look carefully at this image. Is it generated or modified by Google AI tools "
-        "(such as Gemini, ImageFX, or any Google AI image generator)? "
-        "These images contain an invisible SynthID digital watermark. "
-        "Also look for visual signs of AI generation: perfect skin, unnatural lighting, "
-        "blurred backgrounds, impossible details, or AI-style aesthetics. "
-        "Respond with ONLY one of these two phrases and nothing else: "
-        "'there are synthid' if you detect Google AI origin, "
-        "or 'not synthid' if it appears to be a real photo."
+        "Analyze this image specifically for the Google SynthID invisible digital watermark. "
+        "Ignore visual aesthetics like 'perfect skin', 'unnatural lighting', or 'blurred backgrounds' (bokeh), "
+        "as these are common in professional photography. "
+        "Only respond 'there are synthid' if you are highly certain that the Google AI digital fingerprint "
+        "is present. Otherwise, respond 'not synthid'. "
+        "Respond with ONLY one of these two phrases and nothing else."
     )
 
     response = await client.aio.models.generate_content(

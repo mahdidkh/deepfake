@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "DeepFake Detector",
+  "name": "Conan",
   "version": "1.0.0",
   "description": "Real-time AI deepfake detection for Facebook, Instagram, Twitter/X, and YouTube using SOTA ensemble models.",
   "permissions": [
